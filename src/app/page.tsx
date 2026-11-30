@@ -6,12 +6,13 @@ import { useEffect, useState } from "react";
 import { authClient } from "~/server/better-auth/client";
 import { api } from "~/trpc/react";
 import { UserRoles } from "~/types/types";
+import BookingQuickView from "./_components/bookingQuickView/booking-quick-view";
 import LoadingScreen from "./_components/common/loadingScreen/loading-screen";
 import DesktopLandingPage from "./_components/landingPage/desktop-view/desktop-landing-page";
 import MobileLandingPage from "./_components/landingPage/mobile-view/mobile-landing-page";
 import LoginModal from "./_components/login/login";
 
-export default function Home() {
+export default function Home({ bookingId }: { bookingId?: string }) {
   const [loginModalOpened, { open: openLoginModal, close: closeLoginModal }] =
     useDisclosure(false);
   const router = useRouter();
@@ -78,6 +79,7 @@ export default function Home() {
 
   return (
     <>
+      {bookingId && <BookingQuickView bookingId={bookingId} />}
       <LoginModal
         closeLoginModal={closeLoginModal}
         loginModalOpened={loginModalOpened}
