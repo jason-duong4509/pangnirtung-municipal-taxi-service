@@ -80,6 +80,7 @@ export default function MobileLandingPage({
               pr={"lg"}
             >
               <Button
+                aria-label="Trip history"
                 c={"black"}
                 color={"buttonColor"}
                 disabled={firstRender}
@@ -98,6 +99,7 @@ export default function MobileLandingPage({
               </Button>
               <RideCreditCountPopover isMobile />
               <Button
+                aria-label={session ? "Logout" : "Login"}
                 c={"black"}
                 color={"buttonColor"}
                 disabled={firstRender}

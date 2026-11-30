@@ -9,6 +9,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ErrorContext } from "better-auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -23,6 +24,7 @@ export default function LogOutModal({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [isMutating, setIsMutating] = useState(false);
   const { refetch } = authClient.useSession();
 
@@ -34,6 +36,7 @@ export default function LogOutModal({
           showNotifications.success("Log out successful");
           onClose();
           setIsMutating(false);
+          queryClient.clear();
           router.replace("/");
           router.refresh();
           refetch();
@@ -58,7 +61,7 @@ export default function LogOutModal({
       <Stack gap={"lg"} p={"md"}>
         <Group justify="space-between">
           <Title order={4}>Log Out</Title>
-          <CloseButton onClick={onClose} />
+          <CloseButton aria-label="Close log out" onClick={onClose} />
         </Group>
         <Text>Are you sure?</Text>
         <Group grow>

@@ -21,12 +21,6 @@ export const issueTagRouter = createTRPCRouter({
         .select()
         .from(appIssuesTags)
         .orderBy(asc(appIssuesTags.name), desc(appIssuesTags.id));
-      if (result.length === 0) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "No issue tags found",
-        });
-      }
 
       return result;
     } catch {
@@ -44,6 +38,12 @@ export const issueTagRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      if (ctx.session.user.role !== UserRoles.ADMIN) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Only admins can create issue tags",
+        });
+      }
       //--Input checking--
       const tagNameCheck = checkIssueTagName(input.name);
       let tagName = "" as string;

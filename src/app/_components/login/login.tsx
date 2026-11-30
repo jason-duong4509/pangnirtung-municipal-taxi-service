@@ -232,7 +232,7 @@ export default function LoginModal({
           <Stack gap={"lg"} p={"md"}>
             <Group justify="space-between">
               <Title order={4}>Login</Title>
-              <CloseButton onClick={closeLoginModal} />
+              <CloseButton aria-label="Close login" onClick={closeLoginModal} />
             </Group>
             <Input.Wrapper
               aria-label="Enter your phone number"
@@ -266,7 +266,10 @@ export default function LoginModal({
           <Stack gap={"lg"} p={"md"}>
             <Group justify="space-between">
               <Title order={4}>Verify</Title>
-              <CloseButton onClick={closeVerifyModal} />
+              <CloseButton
+                aria-label="Close verification"
+                onClick={closeVerifyModal}
+              />
             </Group>
             <TextInput
               aria-label="Enter one-time code"

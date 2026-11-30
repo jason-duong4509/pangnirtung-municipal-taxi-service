@@ -161,7 +161,13 @@ export default function ChangePhoneNumberModal({
       <Stack gap={"lg"} p={"md"}>
         <Group justify="space-between">
           <Title order={4}>Change Phone Number</Title>
-          <CloseButton onClick={closeModal} />
+          <CloseButton
+            aria-label="Close change phone number pop-up"
+            onClick={() => {
+              closeModal();
+              setFirstOpen(true);
+            }}
+          />
         </Group>
         <TextInput
           aria-label="Enter one-time code"

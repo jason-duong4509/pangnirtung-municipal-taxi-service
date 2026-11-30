@@ -46,7 +46,7 @@ export default function RideCreditCountPopover({
           size="xs"
           type="button"
         >
-          {rideCredits && session
+          {rideCredits !== undefined && session
             ? rideCredits > 999
               ? "999+"
               : rideCredits
@@ -57,7 +57,9 @@ export default function RideCreditCountPopover({
         <Stack>
           <Group justify="space-between">
             <Input.Label>Ride Credits:</Input.Label>
-            <Text>{rideCredits && session ? rideCredits : "..."}</Text>
+            <Text>
+              {rideCredits !== undefined && session ? rideCredits : "..."}
+            </Text>
           </Group>
           <Button
             c={isResident ? "black" : undefined}

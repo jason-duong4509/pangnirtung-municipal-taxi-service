@@ -24,6 +24,7 @@ import {
   ClockIcon,
   HouseIcon,
   SelectionIcon,
+  SelectionSlashIcon,
   TrashIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
@@ -593,7 +594,12 @@ export default function BookingHistoryPage() {
                   variant="outline"
                 >
                   {!isDeleting && <SelectionIcon size={19} />}
-                  {isDeleting && <TrashIcon size={19} />}
+                  {isDeleting && selectedRows.length === 0 && (
+                    <SelectionSlashIcon size={19} />
+                  )}
+                  {isDeleting && selectedRows.length !== 0 && (
+                    <TrashIcon size={19} />
+                  )}
                 </ActionIcon>
               </Group>
             </Group>

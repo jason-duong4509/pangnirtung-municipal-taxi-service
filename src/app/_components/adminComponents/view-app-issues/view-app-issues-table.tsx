@@ -119,17 +119,10 @@ export default function ViewAppIssuesTable({
       const tagsList = issue.appIssuesHasTags;
       let badges = [] as JSX.Element[];
       for (const tag of tagsList) {
-        const tagInfo = tags.filter(
-          (tagType) => tagType.name === tag.appIssuesTags.name,
-        );
-        if (tagInfo.length !== 1) {
-          //Should only have one returned tag
-          continue; //Skip this one if otherwise
-        }
         badges = [
           ...badges,
-          <Badge color={tagInfo[0]?.color} key={tagInfo[0]?.name}>
-            {tagInfo[0]?.name}
+          <Badge color={tag.appIssuesTags.colorHex} key={tag.appIssuesTags.id}>
+            {tag.appIssuesTags.name}
           </Badge>,
         ];
       }
