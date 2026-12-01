@@ -1,4 +1,4 @@
-import Home from "~/app/page";
+import LandingPage from "~/app/_components/landingPage/landing-page";
 
 export default async function ViewBookingPage({
   params,
@@ -7,5 +7,5 @@ export default async function ViewBookingPage({
 }) {
   const { bookingId } = await params;
 
-  return <Home bookingId={bookingId} />;
+  return <LandingPage bookingId={bookingId} />;
 }

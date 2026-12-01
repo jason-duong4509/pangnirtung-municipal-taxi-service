@@ -40,10 +40,12 @@ const GetPaymentDetailsModal = ({
   bookingDetails,
   modalOpened,
   closeModal,
+  redirectUrl,
 }: {
   bookingDetails: bookingsData;
   modalOpened: boolean;
   closeModal: () => void;
+  redirectUrl: string;
 }) => {
   const [
     paymentModalOpened,
@@ -61,7 +63,7 @@ const GetPaymentDetailsModal = ({
       setIsLoading(false);
       closeModal();
       await utils.bookings.getAdjustmentRequestedBooking.refetch();
-      router.replace("/");
+      router.replace(redirectUrl);
     },
     onError: (error) => {
       showNotifications.error(error.message);
@@ -187,8 +189,10 @@ const GetPaymentDetailsModal = ({
 
 const ComponentContents = ({
   bookingDetails,
+  redirectUrl,
 }: {
   bookingDetails: bookingsData | undefined;
+  redirectUrl: string;
 }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [alertBodyComponent, setAlertBodyComponent] = useState<JSX.Element>(
@@ -216,7 +220,7 @@ const ComponentContents = ({
       setIsLoading(false);
       closeAlertModal();
       await utils.bookings.getAdjustmentRequestedBooking.refetch();
-      router.replace("/");
+      router.replace(redirectUrl);
     },
     onError: (error) => {
       showNotifications.error(error.message);
@@ -253,6 +257,7 @@ const ComponentContents = ({
           bookingDetails={bookingDetails}
           closeModal={closeGetPaymentDetailsModal}
           modalOpened={getPaymentDetailsModalOpened}
+          redirectUrl={redirectUrl}
         />
       )}
       <Stack gap={"lg"} h={"100%"}>
@@ -369,8 +374,10 @@ const ComponentContents = ({
 
 export default function ShowRevisedBookingModal({
   bookingIdString,
+  redirectUrl,
 }: {
   bookingIdString: string;
+  redirectUrl: string;
 }) {
   const router = useRouter();
   const [bookingDetails, setBookingDetails] = useState<
@@ -424,10 +431,18 @@ export default function ShowRevisedBookingModal({
     >
       {deviceIsShort && (
         <ScrollArea.Autosize mah={"100%"}>
-          <ComponentContents bookingDetails={bookingDetails} />
+          <ComponentContents
+            bookingDetails={bookingDetails}
+            redirectUrl={redirectUrl}
+          />
         </ScrollArea.Autosize>
       )}
-      {!deviceIsShort && <ComponentContents bookingDetails={bookingDetails} />}
+      {!deviceIsShort && (
+        <ComponentContents
+          bookingDetails={bookingDetails}
+          redirectUrl={redirectUrl}
+        />
+      )}
     </Paper>
   );
 }

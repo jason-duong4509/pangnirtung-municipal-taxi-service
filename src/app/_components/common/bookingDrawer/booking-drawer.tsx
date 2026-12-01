@@ -1,5 +1,14 @@
 "use client";
-import { Button, Drawer, Group, Stack, Text } from "@mantine/core";
+import {
+  Button,
+  Drawer,
+  Flex,
+  Group,
+  Loader,
+  Stack,
+  Text,
+  Title,
+} from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
 import { useEffect, useRef, useState } from "react";
@@ -209,9 +218,6 @@ export default function BookingsDrawer({
     });
   };
 
-  if (!drawerContents) {
-    return;
-  }
   return (
     <>
       <AlertPopup
@@ -230,86 +236,103 @@ export default function BookingsDrawer({
         opened={drawerOpened}
         radius="md"
         styles={
-          drawerContents.status === BookingStatus.PENDING
+          !drawerContents || drawerContents.status === BookingStatus.PENDING
             ? { body: { paddingBottom: 0 } }
             : undefined
         }
         title={
-          drawerContents.status === BookingStatus.PENDING
-            ? "Edit Trip"
-            : "View Trip"
+          !drawerContents
+            ? ""
+            : drawerContents.status === BookingStatus.PENDING
+              ? "Edit Trip"
+              : "View Trip"
         }
       >
-        <Stack h={"calc(100dvh - 75px)"}>
-          {drawerContents.status !== BookingStatus.PENDING && (
-            <BookingContents bookingData={drawerContents} readOnly={true} />
-          )}
-          {drawerContents.status === BookingStatus.PENDING && (
-            <>
-              <BookingContents
-                bookingData={drawerContents}
-                form={bookingForm}
-                readOnly={false}
-              />
-              <Stack bottom={"0%"} flex={1} justify="flex-end" pos={"sticky"}>
-                <Group bg={"primaryColor"} grow py={"md"}>
-                  <Button
-                    c={"black"}
-                    color="buttonColor"
-                    onClick={() => {
-                      openAlertModal();
-                      setAlertBodyComponent(
-                        <>
-                          <Text>
-                            No charges will be made to trips that are cancelled
-                            while pending
-                          </Text>
-                          <Text>This action cannot be undone!</Text>
-                        </>,
-                      );
-                      setOnModalSubmit(
-                        () => () => handleDelete(drawerContents.id),
-                      );
-                    }}
-                    p={0}
-                    size="compact-sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    Cancel Trip
-                  </Button>
-                  <Button
-                    c={bookingForm.isDirty() ? "black" : undefined}
-                    color="buttonColor"
-                    disabled={!bookingForm.isDirty()}
-                    form="booking-form"
-                    onClick={() => {
-                      bookingForm.validate();
-                      if (bookingForm.isValid()) {
+        {!drawerContents && (
+          <Flex
+            align="center"
+            direction={"column"}
+            gap={"md"}
+            h={"calc(100dvh - 80px)"}
+            justify="center"
+            w="100%"
+          >
+            <Title order={3}>Fetching Trip...</Title>
+            <Loader color="black" />
+          </Flex>
+        )}
+        {drawerContents && (
+          <Stack h={"calc(100dvh - 75px)"}>
+            {drawerContents.status !== BookingStatus.PENDING && (
+              <BookingContents bookingData={drawerContents} readOnly={true} />
+            )}
+            {drawerContents.status === BookingStatus.PENDING && (
+              <>
+                <BookingContents
+                  bookingData={drawerContents}
+                  form={bookingForm}
+                  readOnly={false}
+                />
+                <Stack bottom={"0%"} flex={1} justify="flex-end" pos={"sticky"}>
+                  <Group bg={"primaryColor"} grow py={"md"}>
+                    <Button
+                      c={"black"}
+                      color="buttonColor"
+                      onClick={() => {
                         openAlertModal();
                         setAlertBodyComponent(
-                          <Text>
-                            Trip information will be changed. Are you sure?
-                          </Text>,
+                          <>
+                            <Text>
+                              No charges will be made to trips that are
+                              cancelled while pending
+                            </Text>
+                            <Text>This action cannot be undone!</Text>
+                          </>,
                         );
                         setOnModalSubmit(
-                          () => () =>
-                            bookingForm.onSubmit(handleFormOnSubmit)(),
+                          () => () => handleDelete(drawerContents.id),
                         );
-                      }
-                    }}
-                    p={0}
-                    size="compact-sm"
-                    type="button"
-                    variant="filled"
-                  >
-                    Update Trip
-                  </Button>
-                </Group>
-              </Stack>
-            </>
-          )}
-        </Stack>
+                      }}
+                      p={0}
+                      size="compact-sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      Cancel Trip
+                    </Button>
+                    <Button
+                      c={bookingForm.isDirty() ? "black" : undefined}
+                      color="buttonColor"
+                      disabled={!bookingForm.isDirty()}
+                      form="booking-form"
+                      onClick={() => {
+                        bookingForm.validate();
+                        if (bookingForm.isValid()) {
+                          openAlertModal();
+                          setAlertBodyComponent(
+                            <Text>
+                              Trip information will be changed. Are you sure?
+                            </Text>,
+                          );
+                          setOnModalSubmit(
+                            () => () =>
+                              bookingForm.onSubmit(handleFormOnSubmit)(),
+                          );
+                        }
+                      }}
+                      p={0}
+                      size="compact-sm"
+                      type="button"
+                      variant="filled"
+                    >
+                      Update Trip
+                    </Button>
+                  </Group>
+                </Stack>
+              </>
+            )}
+          </Stack>
+        )}
       </Drawer>
     </>
   );

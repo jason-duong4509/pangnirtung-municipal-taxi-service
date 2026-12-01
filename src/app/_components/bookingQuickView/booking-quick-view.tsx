@@ -5,18 +5,24 @@ import { useEffect, useState } from "react";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import { authClient } from "~/server/better-auth/client";
 import { api } from "~/trpc/react";
-import { UserRoles } from "~/types/types";
 import BookingsDrawer from "../common/bookingDrawer/booking-drawer";
 
-export default function BookingQuickView({ bookingId }: { bookingId: string }) {
+export default function BookingQuickView({
+  bookingId,
+  openLoginModal,
+}: {
+  bookingId: string;
+  openLoginModal: () => void;
+}) {
   const bookingIdNum = Number(bookingId);
-  const [opened, { open, close }] = useDisclosure(true);
+  const [bookingOpened, { open: openBooking, close: closeBooking }] =
+    useDisclosure(true);
   const { data: session } = authClient.useSession();
-  const [dismissedBooking, setDismissedBooking] = useState(false);
+  const [loginModalOpenedOnce, setLoginModalOpenedOnce] = useState(false);
 
   const getBookingQuery = api.bookings.getOne.useQuery(
     { bookingId: bookingIdNum },
-    { enabled: !dismissedBooking },
+    { enabled: bookingOpened && session !== null },
   );
 
   useEffect(() => {
@@ -28,18 +34,22 @@ export default function BookingQuickView({ bookingId }: { bookingId: string }) {
     }
   }, [getBookingQuery.error, getBookingQuery.isLoading]);
 
-  if (!getBookingQuery.data || session?.user.role !== UserRoles.MEMBER) {
-    return;
-  }
+  useEffect(() => {
+    if (session === null && !loginModalOpenedOnce) {
+      openLoginModal();
+      setLoginModalOpenedOnce(true);
+    }
+  }, [session, openLoginModal, loginModalOpenedOnce]);
 
   return (
-    <BookingsDrawer
-      closeDrawer={() => {
-        close();
-        setDismissedBooking(true);
-      }}
-      drawerContents={getBookingQuery.data}
-      drawerOpened={opened}
-    />
+    <>
+      {session !== null && (
+        <BookingsDrawer
+          closeDrawer={closeBooking}
+          drawerContents={getBookingQuery.data}
+          drawerOpened={bookingOpened}
+        />
+      )}
+    </>
   );
 }
