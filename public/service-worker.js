@@ -20,7 +20,7 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const url = "/"; //only need to navigate to home for this project
+  const url = event.notification.data.url ?? "/"; //goes to homepage as fallback
 
   event.waitUntil(clients.openWindow(url));
 });
