@@ -11,3 +11,4 @@ export const viewBookingUrl = /^\/view-booking\/[\d]+$/;
 //-----------
 
 export const IANA_TIME_ZONE = "America/Pangnirtung";
+export const DATE_FORMAT = "ddd, MMM D";

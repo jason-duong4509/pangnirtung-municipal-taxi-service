@@ -5,7 +5,6 @@ import {
   Button,
   Center,
   Checkbox,
-  Drawer,
   Grid,
   Group,
   Input,
@@ -14,7 +13,6 @@ import {
   Paper,
   Radio,
   ScrollArea,
-  Select,
   Stack,
   Text,
   Textarea,
@@ -42,11 +40,10 @@ import {
   type JSX,
   type SetStateAction,
   useEffect,
-  useRef,
   useState,
 } from "react";
 import { IMaskInput } from "react-imask";
-import { dbTimeToLocalTime, formatString } from "~/lib/helpers";
+import { formatString } from "~/lib/helpers";
 import {
   checkAddress,
   checkBookingType,
@@ -63,18 +60,16 @@ import type { RouterOutputs } from "~/server/api/root";
 import { authClient } from "~/server/better-auth/client";
 import { api } from "~/trpc/react";
 import {
-  BookingStatus,
+  AddressFieldType,
   BookingTypes,
   BookingValueTypes,
   PaymentMethods,
 } from "~/types/types";
-import AlertPopup from "../common/alert/alert";
-import BookingContents from "../common/bookingContents/booking-contents";
 import BookingsDrawer from "../common/bookingDrawer/booking-drawer";
 import NameNumberPresetModal from "../common/namePhonePreset/name-number-preset-modal";
 import PaymentModal from "../common/payment/payment";
 import AddressDropdown from "./booking-form-components/address-drop-down-field";
-import PickupTimeInput from "./booking-form-components/pick-up-time-field";
+import CustomDateTimePicker from "./booking-form-components/custom-date-time-picker";
 
 //Enum constants to denote what UI is displayed to the user
 const BookingUIStates = {
@@ -636,6 +631,7 @@ export default function BookingForm({
               </Grid.Col>
               <Grid.Col span={6}>
                 <AddressDropdown
+                  addressType={AddressFieldType.PICKUP}
                   ariaLabel="Text box with previously entered pick-up address"
                   changeValue={setPickupAddr}
                   fieldName="pickupAddr"
@@ -651,7 +647,10 @@ export default function BookingForm({
                 <Text>Pick-up Time</Text>
               </Grid.Col>
               <Grid.Col span={6}>
-                <PickupTimeInput form={bookingForm} formField={"pickupTime"} />
+                <CustomDateTimePicker
+                  form={bookingForm}
+                  formField={"pickupTime"}
+                />
               </Grid.Col>
             </Grid>
             <Grid gutter={0}>
@@ -660,6 +659,7 @@ export default function BookingForm({
               </Grid.Col>
               <Grid.Col span={6}>
                 <AddressDropdown
+                  addressType={AddressFieldType.DESTINATION}
                   ariaLabel="Text box with previously entered destination address"
                   changeValue={setDestAddr}
                   fieldName="destAddr"
@@ -781,9 +781,10 @@ export default function BookingForm({
       <FormUI
         body={
           <>
-            <PickupTimeInput form={bookingForm} formField={"pickupTime"} />
+            <CustomDateTimePicker form={bookingForm} formField={"pickupTime"} />
 
             <AddressDropdown
+              addressType={AddressFieldType.PICKUP}
               ariaLabel="Pick-up address field"
               changeValue={setPickupAddr}
               fieldName="pickupAddr"
@@ -793,6 +794,7 @@ export default function BookingForm({
               placeholder="Pick-up Address"
             />
             <AddressDropdown
+              addressType={AddressFieldType.DESTINATION}
               ariaLabel="Destination address field"
               changeValue={setDestAddr}
               fieldName="destAddr"

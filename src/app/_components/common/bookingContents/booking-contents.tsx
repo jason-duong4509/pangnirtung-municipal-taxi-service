@@ -16,12 +16,13 @@ import {
   QuestionIcon,
   UserIcon,
 } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IMaskInput } from "react-imask";
 import { dbTimeToPrettyString, formatString } from "~/lib/helpers";
 import type { RouterOutputs } from "~/server/api/root";
+import { AddressFieldType } from "~/types/types";
 import AddressDropdown from "../../bookingForm/booking-form-components/address-drop-down-field";
-import PickupTimeInput from "../../bookingForm/booking-form-components/pick-up-time-field";
+import CustomDateTimePicker from "../../bookingForm/booking-form-components/custom-date-time-picker";
 
 type bookingData = RouterOutputs["bookings"]["getOne"];
 type formType = {
@@ -54,6 +55,13 @@ export default function BookingContents({
   const [destAddr, setDestAddr] = useState(
     form?.getValues().destAddr ?? bookingData.destAddr,
   );
+
+  useEffect(() => {
+    if (form) {
+      setDestAddr(form.getValues().destAddr);
+      setPickupAddr(form.getValues().pickupAddr);
+    }
+  }, [form]);
 
   return (
     <>
@@ -106,8 +114,13 @@ export default function BookingContents({
         )}
         {!readOnly && (
           <>
-            <PickupTimeInput form={form} formField={"pickupTime"} useLabel />
+            <CustomDateTimePicker
+              form={form}
+              formField={"pickupTime"}
+              useLabel
+            />
             <AddressDropdown
+              addressType={AddressFieldType.PICKUP}
               ariaLabel="Pick-up Address"
               changeValue={setPickupAddr}
               fieldName="pickupAddr"
@@ -118,6 +131,7 @@ export default function BookingContents({
               placeholder="Location"
             />
             <AddressDropdown
+              addressType={AddressFieldType.DESTINATION}
               ariaLabel="Destination address"
               changeValue={setDestAddr}
               fieldName="destAddr"

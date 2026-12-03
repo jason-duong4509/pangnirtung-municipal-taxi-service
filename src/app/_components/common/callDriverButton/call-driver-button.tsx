@@ -5,6 +5,7 @@ import { PhoneIcon } from "@phosphor-icons/react";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import { authClient } from "~/server/better-auth/client";
 import { api } from "~/trpc/react";
+import { UserRoles } from "~/types/types";
 import AlertPopup from "../alert/alert";
 
 export default function CallDriverButton({
@@ -19,7 +20,7 @@ export default function CallDriverButton({
     useDisclosure(false);
 
   const getDriverPhoneQuery = api.users.getDriverPhone.useQuery(undefined, {
-    enabled: session !== null,
+    enabled: session !== null && session.user.role === UserRoles.MEMBER,
   });
 
   return (

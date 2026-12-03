@@ -5,6 +5,11 @@ export enum BookingStatus {
   COMPLETED = "completed",
 }
 
+export enum AddressFieldType {
+  DESTINATION = "destination",
+  PICKUP = "pick_up",
+}
+
 export enum RideCodeStatus {
   ACTIVE = "active",
   EXPIRED = "expired",

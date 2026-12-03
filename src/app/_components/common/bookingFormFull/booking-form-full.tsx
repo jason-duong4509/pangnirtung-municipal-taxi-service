@@ -4,10 +4,8 @@ import {
   Alert,
   Box,
   Button,
-  Checkbox,
   Group,
   Input,
-  MantineProvider,
   Radio,
   Stack,
   Text,
@@ -38,9 +36,13 @@ import {
 } from "~/lib/input-checkers";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import { api } from "~/trpc/react";
-import { BookingTypes, BookingValueTypes } from "~/types/types";
+import {
+  AddressFieldType,
+  BookingTypes,
+  BookingValueTypes,
+} from "~/types/types";
 import AddressDropdown from "../../bookingForm/booking-form-components/address-drop-down-field";
-import PickupTimeInput from "../../bookingForm/booking-form-components/pick-up-time-field";
+import CustomDateTimePicker from "../../bookingForm/booking-form-components/custom-date-time-picker";
 import AlertPopup from "../alert/alert";
 
 export default function BookingFormFull({
@@ -216,13 +218,16 @@ export default function BookingFormFull({
         registration)
       </Alert>
       <Stack gap={"xs"}>
-        <Box>
-          <Input.Label required>Pick-up Time</Input.Label>
-          <PickupTimeInput form={form} formField={"pickupTime"} />
-        </Box>
+        <CustomDateTimePicker
+          form={form}
+          formField={"pickupTime"}
+          useLabel
+          withAsterisk
+        />
         <Box>
           <Input.Label required>Pick-up Address</Input.Label>
           <AddressDropdown
+            addressType={AddressFieldType.PICKUP}
             ariaLabel="Pick-up address field"
             changeValue={setPickupAddr}
             fieldName="pickupAddr"
@@ -235,6 +240,7 @@ export default function BookingFormFull({
         <Box>
           <Input.Label required>Destination Address</Input.Label>
           <AddressDropdown
+            addressType={AddressFieldType.DESTINATION}
             ariaLabel="Destination address field"
             changeValue={setDestAddr}
             fieldName="destAddr"

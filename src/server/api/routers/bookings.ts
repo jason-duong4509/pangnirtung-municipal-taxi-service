@@ -49,6 +49,7 @@ import { sendEmail } from "~/server/send-email";
 import { sendPushNotification } from "~/server/send-notifications";
 import { IANA_TIME_ZONE } from "~/types/constants";
 import {
+  AddressFieldType,
   BOOKING_COSTS,
   BookingStatus,
   BookingValueTypes,
@@ -108,6 +109,65 @@ export const bookingsRouter = createTRPCRouter({
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Failed to get booking",
+          cause: error,
+        });
+      }
+    }),
+  getMostRecentAddresses: protectedProcedure
+    .input(
+      z.object({
+        addressType: z.nativeEnum(AddressFieldType),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      if (ctx.session.user.role !== UserRoles.MEMBER) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Member only query",
+        });
+      }
+
+      try {
+        const result = await db
+          .select()
+          .from(bookings)
+          .where(eq(bookings.created_by, ctx.session.user.id))
+          .orderBy(desc(bookings.createdAt));
+
+        let recentBookings = [] as typeof result;
+        let storedLocations = [] as string[];
+        for (const booking of result) {
+          if (recentBookings.length === 3) break;
+          if (
+            input.addressType === AddressFieldType.DESTINATION &&
+            !storedLocations.includes(booking.destAddr.toLowerCase())
+          ) {
+            storedLocations = [
+              ...storedLocations,
+              booking.destAddr.toLowerCase(),
+            ];
+          } else if (
+            input.addressType === AddressFieldType.PICKUP &&
+            !storedLocations.includes(booking.pickupAddr.toLowerCase())
+          ) {
+            storedLocations = [
+              ...storedLocations,
+              booking.pickupAddr.toLowerCase(),
+            ];
+          } else {
+            continue;
+          }
+          recentBookings = [...recentBookings, booking];
+        }
+
+        return recentBookings;
+      } catch (error) {
+        if (error instanceof TRPCError) {
+          throw error;
+        }
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to get recent bookings",
           cause: error,
         });
       }
