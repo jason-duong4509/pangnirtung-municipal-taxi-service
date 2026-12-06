@@ -68,6 +68,7 @@ import {
 import BookingsDrawer from "../common/bookingDrawer/booking-drawer";
 import NameNumberPresetModal from "../common/namePhonePreset/name-number-preset-modal";
 import PaymentModal from "../common/payment/payment";
+import RideReviewModal from "../rideReview/ride-review-modal";
 import AddressDropdown from "./booking-form-components/address-drop-down-field";
 import CustomDateTimePicker from "./booking-form-components/custom-date-time-picker";
 
@@ -266,6 +267,10 @@ export default function BookingForm({
     { open: openPaymentModal, close: closePaymentModal },
   ] = useDisclosure(false);
   const [discountCode, setDiscountCode] = useState<string | null>(null);
+  const [
+    rideReviewModalOpened,
+    { open: openRideReviewModal, close: closeRideReviewModal },
+  ] = useDisclosure(false);
 
   const getUserQuery = api.users.getSelf.useQuery(undefined, {
     enabled: false,
@@ -560,6 +565,14 @@ export default function BookingForm({
       style={{ overflow: "hidden" }}
       w={"100%"}
     >
+      {drawerContents && (
+        <RideReviewModal
+          bookingId={drawerContents.id}
+          closeModal={closeRideReviewModal}
+          completedReview={drawerContents.completedReview}
+          modalOpened={rideReviewModalOpened}
+        />
+      )}
       <BookingsDrawer
         closeDrawer={closeDrawer}
         drawerContents={drawerContents}
@@ -1047,35 +1060,31 @@ export default function BookingForm({
               </Text>
 
               <Text>
-                Download the app to receive in-app notifications and an app-like
-                experience
+                Have comments or suggestions about your trip experience? Leave a
+                ride review below!
               </Text>
-              <Group justify="flex-start">
+
+              <Group grow>
                 <Button
                   c={"black"}
-                  fw={"normal"}
-                  onClick={() => toggleBurger()}
-                  p={0}
-                  size="compact-sm"
-                  style={{ textDecoration: "underline" }}
+                  color="buttonColor"
+                  onClick={() => {
+                    openDrawer();
+                    getBookingQuery.refetch();
+                  }}
                   type="button"
-                  variant="transparent"
                 >
-                  Download the app
+                  View and Edit Trip
+                </Button>
+                <Button
+                  c={"black"}
+                  color="buttonColor"
+                  onClick={() => openRideReviewModal()}
+                  type="button"
+                >
+                  Add a Ride Review
                 </Button>
               </Group>
-
-              <Button
-                c={"black"}
-                color="buttonColor"
-                onClick={() => {
-                  openDrawer();
-                  getBookingQuery.refetch();
-                }}
-                type="button"
-              >
-                View and Edit Trip
-              </Button>
             </Stack>
           </Paper>
         )}

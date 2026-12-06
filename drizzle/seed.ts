@@ -6,6 +6,10 @@ async function main() {
 
   const defaultIssueChips = [
     {
+      chip_color: "#1e7d9c",
+      label: "Ride Review",
+    },
+    {
       chip_color: "#c800ff",
       label: "Read",
     },

@@ -76,6 +76,7 @@ export const bookings = pgTable("bookings", {
   contactEmail: text("contact_email"),
   bookingType: bookingTypes("booking_type").notNull(),
   requiresAdjustment: boolean("requires_adjustment").notNull().default(false),
+  completedReview: boolean("completed_review").notNull().default(false),
 });
 
 export const enabledPushNotifications = pgTable("enabled_push_notifications", {

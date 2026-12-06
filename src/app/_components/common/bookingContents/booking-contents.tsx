@@ -1,14 +1,18 @@
 "use client";
 
 import {
+  Button,
   Divider,
+  Flex,
   Group,
   Input,
+  Stack,
   Text,
   Textarea,
   TextInput,
 } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
+import { useDisclosure } from "@mantine/hooks";
 import {
   DeviceMobileIcon,
   MapPinLineIcon,
@@ -20,9 +24,11 @@ import { useEffect, useState } from "react";
 import { IMaskInput } from "react-imask";
 import { dbTimeToPrettyString, formatString } from "~/lib/helpers";
 import type { RouterOutputs } from "~/server/api/root";
-import { AddressFieldType } from "~/types/types";
+import { authClient } from "~/server/better-auth/client";
+import { AddressFieldType, BookingStatus, UserRoles } from "~/types/types";
 import AddressDropdown from "../../bookingForm/booking-form-components/address-drop-down-field";
 import CustomDateTimePicker from "../../bookingForm/booking-form-components/custom-date-time-picker";
+import RideReviewModal from "../../rideReview/ride-review-modal";
 
 type bookingData = RouterOutputs["bookings"]["getOne"];
 type formType = {
@@ -55,6 +61,11 @@ export default function BookingContents({
   const [destAddr, setDestAddr] = useState(
     form?.getValues().destAddr ?? bookingData.destAddr,
   );
+  const { data: session } = authClient.useSession();
+  const [
+    rideReviewModalOpened,
+    { open: openRideReviewModal, close: closeRideReviewModal },
+  ] = useDisclosure(false);
 
   useEffect(() => {
     if (form) {
@@ -84,14 +95,18 @@ export default function BookingContents({
           value={formatString(bookingData.bookingType)}
           variant="unstyled"
         />
+        {(bookingData.status === BookingStatus.CANCELLED ||
+          bookingData.status === BookingStatus.COMPLETED ||
+          readOnly) && (
+          <TextInput
+            label="Pick-up Time"
+            readOnly
+            value={dbTimeToPrettyString(bookingData.pickupTime)}
+            variant="unstyled"
+          />
+        )}
         {readOnly && (
           <>
-            <TextInput
-              label="Pick-up Time"
-              readOnly
-              value={dbTimeToPrettyString(bookingData.pickupTime)}
-              variant="unstyled"
-            />
             <TextInput
               label="Pick-up Address"
               readOnly
@@ -228,6 +243,35 @@ export default function BookingContents({
 
       <Divider label="Miscellaneous" labelPosition="left" mt="xs" size={"md"} />
       <section>
+        <RideReviewModal
+          bookingId={bookingData.id}
+          closeModal={closeRideReviewModal}
+          completedReview={bookingData.completedReview}
+          modalOpened={rideReviewModalOpened}
+        />
+        <Flex direction={"row"} justify="space-between">
+          <TextInput
+            label="Ride Review Completed"
+            readOnly
+            value={bookingData.completedReview ? "Yes" : "No"}
+            variant="unstyled"
+          />
+          {session?.user.role === UserRoles.MEMBER &&
+            !bookingData.completedReview && (
+              <Stack justify="flex-end">
+                <Button
+                  c={"black"}
+                  color="buttonColor"
+                  onClick={() => openRideReviewModal()}
+                  size="compact-sm"
+                  type="button"
+                  variant="filled"
+                >
+                  Add a Review
+                </Button>
+              </Stack>
+            )}
+        </Flex>
         <TextInput
           label="Created At"
           readOnly
