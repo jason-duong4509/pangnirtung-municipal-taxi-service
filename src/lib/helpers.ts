@@ -22,3 +22,15 @@ export const dbTimeToLocalTime = (date: Date): string =>
 //Takes a Date object from the DB and converts it into a presentable string
 export const dbTimeToPrettyString = (date: Date) =>
   dayjs(date).tz(IANA_TIME_ZONE).format("ddd[,] MMM D [at] h:mm A");
+
+//Takes a Date object and determines whether or not it falls within the next 30 minutes. Past times count
+export const isWithin30Minutes = (date: Date) => {
+  const next30Mins = dayjs().add(30, "minutes");
+  return dayjs(date).isBefore(next30Mins);
+};
+
+//Takes a Date object and determines whether or not it falls within the next 24 hours. Past times count
+export const isWithin24Hours = (date: Date) => {
+  const next24Hrs = dayjs().add(24, "hours");
+  return dayjs(date).isBefore(next24Hrs);
+};

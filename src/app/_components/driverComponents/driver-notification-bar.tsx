@@ -25,7 +25,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { dbTimeToPrettyString } from "~/lib/helpers";
+import {
+  dbTimeToPrettyString,
+  isWithin24Hours,
+  isWithin30Minutes,
+} from "~/lib/helpers";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import type { RouterOutputs } from "~/server/api/root";
 import { api } from "~/trpc/react";
@@ -263,11 +267,32 @@ export default function DriverNotificationBar() {
   }, [getBookingQuery.isLoading, getBookingQuery.data]);
 
   useEffect(() => {
+    let notificationColor = "gray";
+    let notificationUrgency = "Unknown";
+
+    if (bookingData) {
+      const within30Mins = isWithin30Minutes(bookingData.pickupTime);
+      const within24Hrs = isWithin24Hours(bookingData.pickupTime);
+      if (!within24Hrs) {
+        //later than a day
+        notificationColor = "blue";
+        notificationUrgency = "Distant";
+      } else if (!within30Mins) {
+        //within a day
+        notificationColor = "yellow";
+        notificationUrgency = "Upcoming";
+      } else {
+        // < 30 minutes from now
+        notificationColor = "red";
+        notificationUrgency = "Now";
+      }
+    }
+
     if (notificationBody) {
       notifications.show({
         title: (
           <Group justify="space-between">
-            <Text>New Booking!</Text>
+            <Text>New Booking! (Urgency: {notificationUrgency})</Text>
             {bookingData && (
               <ActionIcon
                 aria-label="Call user"
@@ -328,6 +353,7 @@ export default function DriverNotificationBar() {
         ),
         position: "bottom-center",
         autoClose: 30000, //30 seconds
+        color: notificationColor,
       });
     }
   }, [
