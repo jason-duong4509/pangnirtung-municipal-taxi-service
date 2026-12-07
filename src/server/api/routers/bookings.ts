@@ -285,7 +285,7 @@ export const bookingsRouter = createTRPCRouter({
                   desc(bookings.id),
                 ]
               : [
-                  asc(bookings.updatedAt),
+                  desc(bookings.updatedAt),
                   asc(bookings.pickupTime),
                   asc(bookings.pickupAddr),
                   asc(bookings.destAddr),
@@ -480,18 +480,32 @@ export const bookingsRouter = createTRPCRouter({
             pageSize: pageSize,
           };
         } else {
+          const order =
+            input.bookingStatus === BookingStatus.IN_PROGRESS ||
+            input.bookingStatus === BookingStatus.PENDING
+              ? [
+                  asc(bookings.pickupTime),
+                  asc(bookings.pickupAddr),
+                  asc(bookings.destAddr),
+                  asc(bookings.requestVerification),
+                  asc(bookings.name),
+                  asc(bookings.updatedAt),
+                  desc(bookings.id),
+                ]
+              : [
+                  desc(bookings.updatedAt),
+                  asc(bookings.pickupTime),
+                  asc(bookings.pickupAddr),
+                  asc(bookings.destAddr),
+                  asc(bookings.requestVerification),
+                  asc(bookings.name),
+                  desc(bookings.id),
+                ];
+
           const result = await db
             .select()
             .from(bookings)
-            .orderBy(
-              asc(bookings.pickupTime),
-              asc(bookings.pickupAddr),
-              asc(bookings.destAddr),
-              asc(bookings.requestVerification),
-              asc(bookings.name),
-              asc(bookings.updatedAt),
-              desc(bookings.id),
-            )
+            .orderBy(...order)
             .limit(pageSize)
             .offset((pageNum - 1) * pageSize)
             .where(
@@ -1471,92 +1485,6 @@ export const bookingsRouter = createTRPCRouter({
                   ),
                 );
             }
-
-            //--Initiate refund--
-            if (
-              (ctx.session.user.role === UserRoles.ADMIN ||
-                ctx.session.user.role === UserRoles.DRIVER) &&
-              originalBooking.status === BookingStatus.IN_PROGRESS
-            ) {
-              if (
-                originalBooking.paymentMethod === PaymentMethods.CREDIT_CARD
-              ) {
-                let rideCodeDiscount = 0;
-                if (originalBooking.rideCode) {
-                  const [rideCodeResult] = await tx
-                    .select({
-                      discount: rideCodes.discount,
-                    })
-                    .from(rideCodes)
-                    .where(eq(rideCodes.code, originalBooking.rideCode));
-                  if (!rideCodeResult) {
-                    throw new TRPCError({
-                      code: "BAD_REQUEST",
-                      message: `Found unknown ride code on booking ID: ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
-                    });
-                  }
-                  rideCodeDiscount = rideCodeResult.discount / 100;
-                }
-
-                const discount =
-                  BOOKING_COSTS[originalBooking.type] * 100 * rideCodeDiscount;
-                const cost =
-                  BOOKING_COSTS[originalBooking.type] * 100 - discount;
-                const roundedCost = Math.round(cost);
-                if (roundedCost >= 50) {
-                  //At least $0.50 was charged
-                  if (!originalBooking.paymentIntentId) {
-                    throw new TRPCError({
-                      code: "INTERNAL_SERVER_ERROR",
-                      message: `Payment intent missing when initiating a stripe refund for booking ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
-                    });
-                  }
-
-                  const stripeRefundResult = await stripe.refunds.create(
-                    {
-                      payment_intent: originalBooking.paymentIntentId,
-                      reason: `requested_by_customer`,
-                    },
-                    {
-                      idempotencyKey: `refund-booking-${bookingId}`,
-                    },
-                  );
-
-                  const [insertedRefundResult] = await tx
-                    .update(bookings)
-                    .set({
-                      stripeRefundId: stripeRefundResult.id,
-                    })
-                    .where(eq(bookings.id, bookingId))
-                    .returning();
-                  if (!insertedRefundResult) {
-                    throw new TRPCError({
-                      code: "INTERNAL_SERVER_ERROR",
-                      message: `Attaching stripe refund ID failed on booking ID: ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
-                    });
-                  }
-                }
-              } else if (
-                originalBooking.paymentMethod === PaymentMethods.RIDES &&
-                originalBooking.type === BookingValueTypes.IN_TOWN
-              ) {
-                const [updatedProfileRow] = await tx
-                  .update(profile)
-                  .set({
-                    numberOfRides: sql`${profile.numberOfRides} + 1`,
-                  })
-                  .where(eq(profile.belongsTo, cancelledBookingId.createdBy))
-                  .returning();
-
-                if (!updatedProfileRow) {
-                  throw new TRPCError({
-                    code: "INTERNAL_SERVER_ERROR",
-                    message: `Could not refund ride credits for booking ID: ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
-                  });
-                }
-              }
-            }
-            //--Initiate refund--
           });
           unfinishedBookings = unfinishedBookings.filter(
             (id) => id !== bookingId,
@@ -1767,51 +1695,9 @@ export const bookingsRouter = createTRPCRouter({
                     eq(bookings.status, BookingStatus.PENDING),
                   );
 
-            const [result] = await tx
-              .select()
-              .from(bookings)
-              .where(whereClause)
-              .innerJoin(user, eq(bookings.created_by, user.id))
-              .innerJoin(profile, eq(bookings.created_by, profile.belongsTo));
-
-            if (!result) {
-              throw new TRPCError({
-                code: "BAD_REQUEST",
-                message: `Booking ID ${bookingId} not found. Skipped bookings: ${unfinishedBookings}`,
-              });
-            }
-
-            let rideCodeDiscount = 0;
-            if (result.bookings.rideCode) {
-              //User used a ride code
-              //--Get ride code discount--
-              const [redeemedCode] = await tx
-                .select()
-                .from(rideCodes)
-                .where(eq(rideCodes.code, result.bookings.rideCode));
-              if (!redeemedCode) {
-                throw new TRPCError({
-                  code: "INTERNAL_SERVER_ERROR",
-                  message: `Failed to find the discount rate for ride code ${result.bookings.rideCode} on booking ID ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
-                });
-              } else {
-                rideCodeDiscount = redeemedCode.discount / 100;
-              }
-              //--------------------------
-            }
-
             const [updatedBooking] = await tx
               .update(bookings)
               .set({
-                ...(result.bookings.paymentMethod === PaymentMethods.CREDIT_CARD
-                  ? { paid: true }
-                  : {}),
-                ...(result.bookings.paymentMethod === PaymentMethods.RIDES
-                  ? { paid: true }
-                  : {}),
-                ...(result.bookings.paymentMethod === PaymentMethods.CASH
-                  ? { paid: false }
-                  : {}),
                 requiresAdjustment: false,
                 status: BookingStatus.IN_PROGRESS,
                 updatedAt: new Date(),
@@ -1821,106 +1707,9 @@ export const bookingsRouter = createTRPCRouter({
             if (!updatedBooking) {
               throw new TRPCError({
                 code: "INTERNAL_SERVER_ERROR",
-                message: `Booking ID ${bookingId} pay status was not successfully updated. Skipped bookings: ${unfinishedBookings}`,
+                message: `Booking ID ${bookingId} was not successfully accepted. Skipped bookings: ${unfinishedBookings}`,
               });
             }
-
-            //--Charge by payment method--
-            if (result.bookings.paymentMethod === PaymentMethods.CREDIT_CARD) {
-              if (!result.bookings.stripePaymentMethodId) {
-                throw new TRPCError({
-                  code: "INTERNAL_SERVER_ERROR",
-                  message: `Booking ID ${bookingId} missing stripe payment ID. Skipped bookings: ${unfinishedBookings}`,
-                });
-              }
-
-              const paymentMethod = await stripe.paymentMethods.retrieve(
-                result.bookings.stripePaymentMethodId,
-              );
-              if (paymentMethod.customer !== result.user.stripeCustomerId) {
-                throw new TRPCError({
-                  code: "FORBIDDEN",
-                  message: `Payment method ID does not belong to user on booking ID ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
-                });
-              }
-
-              try {
-                const discount =
-                  BOOKING_COSTS[result.bookings.bookingType] *
-                  100 *
-                  rideCodeDiscount;
-                const cost =
-                  BOOKING_COSTS[result.bookings.bookingType] * 100 - discount;
-                const roundedCost = Math.round(cost);
-                if (roundedCost >= 50) {
-                  //at least $0.50, since that's the minimum amount stripe accepts
-                  const paymentIntent = await stripe.paymentIntents.create(
-                    {
-                      //charge the user's credit card
-                      amount: roundedCost,
-                      currency: "cad",
-                      customer: result.user.stripeCustomerId!,
-                      payment_method: result.bookings.stripePaymentMethodId,
-                      off_session: true,
-                      confirm: true,
-                    },
-                    {
-                      idempotencyKey: `booking-order-${bookingId}-${result.bookings.stripePaymentMethodId}-${roundedCost}`,
-                    },
-                  );
-
-                  const [insertStripePaymentId] = await tx
-                    .update(bookings)
-                    .set({
-                      stripePaymentIntentId: paymentIntent.id,
-                    })
-                    .where(eq(bookings.id, bookingId))
-                    .returning();
-                  if (!insertStripePaymentId) {
-                    throw new TRPCError({
-                      code: "INTERNAL_SERVER_ERROR",
-                      message: `Could not append payment intent ID to booking ${result.bookings.id}. Skipped bookings: ${unfinishedBookings}`,
-                    });
-                  }
-                }
-              } catch (error) {
-                if (error instanceof TRPCError) {
-                  throw error;
-                }
-                throw new TRPCError({
-                  code: "INTERNAL_SERVER_ERROR",
-                  message: `Stripe payment encountered an error on booking ID ${result.bookings.id}. Skipped bookings: ${unfinishedBookings}`,
-                });
-              }
-            } else if (result.bookings.paymentMethod === PaymentMethods.RIDES) {
-              if (result.profile.numberOfRides === 0) {
-                throw new TRPCError({
-                  code: "BAD_REQUEST",
-                  message: `Booking ID ${bookingId} does not have enough ride credits to cover the trip. Skipped bookings: ${unfinishedBookings}`,
-                });
-              }
-
-              const [updatedUser] = await tx
-                .update(profile)
-                .set({
-                  numberOfRides: sql`${profile.numberOfRides} - 1`,
-                })
-                .where(
-                  and(
-                    eq(profile.belongsTo, result.user.id),
-                    gt(profile.numberOfRides, 0),
-                  ),
-                )
-                .returning();
-
-              if (!updatedUser) {
-                throw new TRPCError({
-                  code: "INTERNAL_SERVER_ERROR",
-                  message: `Failed to decrement ride credits for user ${result.user.id}. Skipped bookings: ${unfinishedBookings}`,
-                });
-              }
-            }
-            //--Charge by payment method--
           });
           unfinishedBookings = unfinishedBookings.filter(
             (id) => id !== bookingId,
@@ -1959,56 +1748,201 @@ export const bookingsRouter = createTRPCRouter({
         });
       }
 
-      try {
-        const updatedUsers = await db.transaction(async (tx) => {
-          const whereClause = and(
-            inArray(bookings.id, input.bookingIds),
-            eq(bookings.status, BookingStatus.IN_PROGRESS),
-          );
+      let requestedVerification = [] as (typeof bookings.$inferSelect)[];
+      let paidWithCash = [] as (typeof bookings.$inferSelect)[];
+      let bookingErrors = [] as string[];
+      for (const bookingId of input.bookingIds) {
+        try {
+          await db.transaction(async (tx) => {
+            const [result] = await tx
+              .select()
+              .from(bookings)
+              .where(
+                and(
+                  eq(bookings.id, bookingId),
+                  eq(bookings.status, BookingStatus.IN_PROGRESS),
+                ),
+              )
+              .innerJoin(user, eq(bookings.created_by, user.id))
+              .innerJoin(profile, eq(bookings.created_by, profile.belongsTo));
+            if (!result) {
+              throw new Error(`ID ${bookingId}: Could not find booking`);
+            }
 
-          const updatedBookingIds = await tx
-            .update(bookings)
-            .set({
-              status: BookingStatus.COMPLETED,
-              updatedAt: new Date(),
-            })
-            .where(whereClause)
-            .returning();
+            let rideCodeDiscount = 0;
+            if (result.bookings.rideCode) {
+              //User used a ride code
+              //--Get ride code discount--
+              const [redeemedCode] = await tx
+                .select()
+                .from(rideCodes)
+                .where(eq(rideCodes.code, result.bookings.rideCode));
+              if (!redeemedCode) {
+                throw new Error(
+                  `ID ${bookingId}: Failed to find the discount rate for ride code ${result.bookings.rideCode}`,
+                );
+              } else {
+                rideCodeDiscount = redeemedCode.discount / 100;
+              }
+              //--------------------------
+            }
 
-          if (updatedBookingIds.length !== input.bookingIds.length) {
-            const updatedBookingsList = updatedBookingIds.map((obj) => obj.id);
-            const missingBookingIds = input.bookingIds.filter(
-              (id) => !updatedBookingsList.includes(id),
-            );
+            const [updatedBooking] = await tx
+              .update(bookings)
+              .set({
+                ...(result.bookings.paymentMethod === PaymentMethods.CREDIT_CARD
+                  ? { paid: true }
+                  : {}),
+                ...(result.bookings.paymentMethod === PaymentMethods.RIDES
+                  ? { paid: true }
+                  : {}),
+                ...(result.bookings.paymentMethod === PaymentMethods.CASH
+                  ? { paid: false }
+                  : {}),
+                status: BookingStatus.COMPLETED,
+                updatedAt: new Date(),
+              })
+              .where(
+                and(
+                  eq(bookings.id, bookingId),
+                  eq(bookings.status, BookingStatus.IN_PROGRESS),
+                ),
+              )
+              .returning();
+            if (!updatedBooking) {
+              throw new Error(
+                `ID ${bookingId}: Booking record was not successfully updated`,
+              );
+            }
 
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message: `Booking IDs not found or not in progress: ${missingBookingIds}`,
-            });
+            //--Charge by payment method--
+            if (result.bookings.paymentMethod === PaymentMethods.CREDIT_CARD) {
+              if (!result.bookings.stripePaymentMethodId) {
+                throw new Error(`ID ${bookingId}: Missing stripe payment ID`);
+              }
+
+              const paymentMethod = await stripe.paymentMethods.retrieve(
+                result.bookings.stripePaymentMethodId,
+              );
+              if (paymentMethod.customer !== result.user.stripeCustomerId) {
+                throw new Error(
+                  `ID ${bookingId}: Payment method ID does not belong to user on the booking ID`,
+                );
+              }
+
+              try {
+                const discount =
+                  BOOKING_COSTS[result.bookings.bookingType] *
+                  100 *
+                  rideCodeDiscount;
+                const cost =
+                  BOOKING_COSTS[result.bookings.bookingType] * 100 - discount;
+                const roundedCost = Math.round(cost);
+                if (roundedCost >= 50) {
+                  //at least $0.50, since that's the minimum amount stripe accepts
+                  const paymentIntent = await stripe.paymentIntents.create(
+                    {
+                      //charge the user's credit card
+                      amount: roundedCost,
+                      currency: "cad",
+                      customer: result.user.stripeCustomerId!,
+                      payment_method: result.bookings.stripePaymentMethodId,
+                      off_session: true,
+                      confirm: true,
+                    },
+                    {
+                      idempotencyKey: `booking-order-${bookingId}-${result.bookings.stripePaymentMethodId}-${roundedCost}`,
+                    },
+                  );
+
+                  const [insertStripePaymentId] = await tx
+                    .update(bookings)
+                    .set({
+                      stripePaymentIntentId: paymentIntent.id,
+                    })
+                    .where(eq(bookings.id, bookingId))
+                    .returning();
+                  if (!insertStripePaymentId) {
+                    throw new Error(
+                      `ID ${bookingId}: Could not append payment intent ID to booking`,
+                    );
+                  }
+                }
+              } catch (error) {
+                if (error instanceof Error) {
+                  throw error;
+                }
+                throw new Error(
+                  `ID ${bookingId}: Stripe payment encountered an unknown error`,
+                );
+              }
+            } else if (result.bookings.paymentMethod === PaymentMethods.RIDES) {
+              if (result.profile.numberOfRides === 0) {
+                throw new Error(
+                  `ID ${bookingId}: User ID ${result.user.id} does not have enough ride credits to cover the trip`,
+                );
+              }
+
+              const [updatedUser] = await tx
+                .update(profile)
+                .set({
+                  numberOfRides: sql`${profile.numberOfRides} - 1`,
+                })
+                .where(
+                  and(
+                    eq(profile.belongsTo, result.user.id),
+                    gt(profile.numberOfRides, 0),
+                  ),
+                )
+                .returning();
+
+              if (!updatedUser) {
+                throw new Error(
+                  `ID ${bookingId}: Failed to decrement ride credits for user ID ${result.user.id}`,
+                );
+              }
+            }
+            //--Charge by payment method--
+
+            if (updatedBooking.requestVerification) {
+              requestedVerification = [
+                ...requestedVerification,
+                updatedBooking,
+              ];
+            }
+            if (updatedBooking.paymentMethod === PaymentMethods.CASH) {
+              paidWithCash = [...paidWithCash, updatedBooking];
+            }
+          });
+        } catch (error) {
+          if (error instanceof Error) {
+            bookingErrors = [...bookingErrors, error.message];
+            continue;
           }
-          return updatedBookingIds;
-        });
-
-        const requestedVerification = updatedUsers.filter(
-          (booking) => booking.requestVerification === true,
-        );
-        const paidWithCash = updatedUsers.filter(
-          (booking) => booking.paymentMethod === PaymentMethods.CASH,
-        );
-        return {
-          requestedVerification: requestedVerification,
-          paidWithCash: paidWithCash,
-        };
-      } catch (error) {
-        if (error instanceof TRPCError) {
-          throw error;
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "An unknown error occurred while completing bookings",
+            cause: error,
+          });
         }
+      }
+
+      if (input.bookingIds.length === bookingErrors.length) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to update booking",
-          cause: error,
+          message: `No booking was successfully completed with errors: ${bookingErrors}`,
         });
       }
+
+      return {
+        requestedVerification: requestedVerification,
+        paidWithCash: paidWithCash,
+        ...(bookingErrors.length !== 0
+          ? {
+              warning: `Some bookings could not be completed with errors: ${bookingErrors}`,
+            }
+          : {}),
+      };
     }),
   requestBookingDetailAdjustment: protectedProcedure
     .input(

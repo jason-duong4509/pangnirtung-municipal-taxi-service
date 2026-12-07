@@ -56,7 +56,6 @@ export const bookings = pgTable("bookings", {
   paymentMethod: paymentMethod("payment_method").notNull(),
   stripePaymentMethodId: text("stripe_payment_method_id"),
   stripePaymentIntentId: text("stripe_payment_intent_id"),
-  stripeRefundId: text("stripe_refund_id"),
   paid: boolean("paid").notNull().default(false),
   rideCode: text("ride_code").references(() => rideCodes.code),
   reminders: boolean("receive_reminders").notNull().default(false),

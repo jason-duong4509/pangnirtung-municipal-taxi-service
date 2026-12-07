@@ -208,7 +208,11 @@ export default function DriverPage() {
 
   const completeBookingMutation = api.bookings.complete.useMutation({
     onSuccess: (data) => {
-      showNotifications.success("Completed successfully");
+      if (data.warning) {
+        showNotifications.warning(data.warning);
+      } else {
+        showNotifications.success("Completed successfully");
+      }
       setIsMutating(false);
       getBookingsQuery.refetch();
       closeDrawer();
@@ -455,11 +459,7 @@ export default function DriverPage() {
                     onClick={() => {
                       openAlertModal();
                       setAlertTitleText("Cancel trip");
-                      setAlertBodyComponent(
-                        <Text>
-                          A refund will be issued to the user. Are you sure?
-                        </Text>,
-                      );
+                      setAlertBodyComponent(<Text>Are you sure?</Text>);
                       setOnModalSubmit(() => () => {
                         if (isMutatingRef.current) {
                           return;
@@ -636,9 +636,7 @@ export default function DriverPage() {
                     setAlertTitleText("Cancel trips");
                     setAlertBodyComponent(
                       <Text>
-                        All selected trips will be cancelled
-                        {viewAcceptedTrips ? " and refunds will be issued" : ""}
-                        . Are you sure?
+                        All selected trips will be cancelled. Are you sure?
                       </Text>,
                     );
                     setOnModalSubmit(() => () => {
