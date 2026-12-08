@@ -225,10 +225,8 @@ const FormUI = ({
 
 export default function BookingForm({
   openLoginModal,
-  toggleBurger,
 }: {
   openLoginModal: () => void;
-  toggleBurger: () => void;
 }) {
   const [pickupAddr, setPickupAddr] = useState("");
   const [destAddr, setDestAddr] = useState("");

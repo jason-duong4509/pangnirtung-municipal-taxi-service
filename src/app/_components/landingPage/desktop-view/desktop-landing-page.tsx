@@ -33,7 +33,8 @@ export default function DesktopLandingPage({
     { open: openLogoutModal, close: closeLogoutModal },
   ] = useDisclosure(false);
   const [firstRender, setFirstRender] = useState(true);
-  const [burgerOpened, { toggle: toggleBurger }] = useDisclosure();
+  const [burgerOpened, { open: openBurger, close: closeBurger }] =
+    useDisclosure();
   const [installPwaModalOpened, { open: openPwaModal, close: closePwaModal }] =
     useDisclosure(false);
   const [nextTripNotifOpened, setNextTripNotifOpened] = useState(false);
@@ -75,10 +76,7 @@ export default function DesktopLandingPage({
           pos={"relative"}
           style={{ overflow: "hidden" }}
         >
-          <BookingForm
-            openLoginModal={openLoginModal}
-            toggleBurger={toggleBurger}
-          />
+          <BookingForm openLoginModal={openLoginModal} />
           <NextTripNotification
             closeNotification={() => setNextTripNotifOpened(false)}
             notificationOpened={nextTripNotifOpened}
@@ -127,8 +125,9 @@ export default function DesktopLandingPage({
             </Button>
             <MenuButton
               burgerOpened={burgerOpened}
+              closeBurger={closeBurger}
+              openBurger={openBurger}
               openLoginModal={openLoginModal}
-              toggleBurger={toggleBurger}
             />
           </Group>
           <Group bottom={"5%"} justify="flex-end" pos={"absolute"} right={"5%"}>

@@ -36,7 +36,8 @@ export default function MobileLandingPage({
     { open: openLogoutModal, close: closeLogoutModal },
   ] = useDisclosure(false);
   const [firstRender, setFirstRender] = useState(true);
-  const [burgerOpened, { toggle: toggleBurger }] = useDisclosure();
+  const [burgerOpened, { open: openBurger, close: closeBurger }] =
+    useDisclosure();
   const [installPwaModalOpened, { open: openPwaModal, close: closePwaModal }] =
     useDisclosure(false);
   const [nextTripNotifOpened, setNextTripNotifOpened] = useState(false);
@@ -136,10 +137,7 @@ export default function MobileLandingPage({
         </Paper>
 
         <Flex align={"center"} flex={1} justify={"center"} pos={"relative"}>
-          <BookingForm
-            openLoginModal={openLoginModal}
-            toggleBurger={toggleBurger}
-          />
+          <BookingForm openLoginModal={openLoginModal} />
         </Flex>
 
         <Paper
@@ -194,8 +192,9 @@ export default function MobileLandingPage({
             </Button>
             <MenuButton
               burgerOpened={burgerOpened}
+              closeBurger={closeBurger}
+              openBurger={openBurger}
               openLoginModal={openLoginModal}
-              toggleBurger={toggleBurger}
             />
           </Flex>
         </Paper>
