@@ -2,6 +2,8 @@
 import { Button, Flex, Group, Paper, Title } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
+  CalendarBlankIcon,
+  CalendarSlashIcon,
   ClockIcon,
   CloudArrowDownIcon,
   SignInIcon,
@@ -17,6 +19,7 @@ import InstallPwaPrompt from "../../common/installPwaPrompt/install-pwa-prompt";
 import RideCreditCountPopover from "../../common/rideCreditCountPopover/ride-credit-count-popover";
 import LogOutModal from "../../logout/logout";
 import MenuButton from "../../menuButton/menu-button";
+import NextTripNotification from "../next-trip-notification/next-trip-notification";
 
 export default function DesktopLandingPage({
   openLoginModal,
@@ -33,6 +36,10 @@ export default function DesktopLandingPage({
   const [burgerOpened, { toggle: toggleBurger }] = useDisclosure();
   const [installPwaModalOpened, { open: openPwaModal, close: closePwaModal }] =
     useDisclosure(false);
+  const [nextTripNotifOpened, setNextTripNotifOpened] = useState(false);
+  const [nextTripBtn, setNextTripBtn] = useState<HTMLButtonElement | null>(
+    null,
+  );
 
   if (!isPending && firstRender) {
     setFirstRender(false);
@@ -61,10 +68,22 @@ export default function DesktopLandingPage({
           </Group>
         </Paper>
 
-        <Flex align={"center"} flex={1} justify={"center"} pos={"relative"}>
+        <Flex
+          align={"center"}
+          flex={1}
+          justify={"center"}
+          pos={"relative"}
+          style={{ overflow: "hidden" }}
+        >
           <BookingForm
             openLoginModal={openLoginModal}
             toggleBurger={toggleBurger}
+          />
+          <NextTripNotification
+            closeNotification={() => setNextTripNotifOpened(false)}
+            notificationOpened={nextTripNotifOpened}
+            openNotification={() => setNextTripNotifOpened(true)}
+            triggeringButton={nextTripBtn}
           />
           <Group justify="flex-end" pos={"absolute"} right={"5%"} top={"5%"}>
             <Button
@@ -90,22 +109,21 @@ export default function DesktopLandingPage({
               c={"black"}
               color={"customWhite"}
               disabled={firstRender}
-              onClick={() => {
-                if (session) {
-                  openLogoutModal();
-                } else {
-                  openLoginModal();
-                }
-              }}
+              onClick={() => setNextTripNotifOpened(!nextTripNotifOpened)}
               radius={"lg"}
+              ref={setNextTripBtn}
               rightSection={
-                session ? <SignOutIcon size={20} /> : <SignInIcon size={20} />
+                nextTripNotifOpened ? (
+                  <CalendarSlashIcon size={20} />
+                ) : (
+                  <CalendarBlankIcon size={20} />
+                )
               }
               size="xs"
               type="button"
             >
-              {!session && "Log in"}
-              {session && "Log out"}
+              {!nextTripNotifOpened && "Next Trip"}
+              {nextTripNotifOpened && "Close"}
             </Button>
             <MenuButton
               burgerOpened={burgerOpened}
@@ -135,6 +153,27 @@ export default function DesktopLandingPage({
               type="button"
             >
               Download the App
+            </Button>
+            <Button
+              c={"black"}
+              color={"customWhite"}
+              disabled={firstRender}
+              onClick={() => {
+                if (session) {
+                  openLogoutModal();
+                } else {
+                  openLoginModal();
+                }
+              }}
+              radius={"lg"}
+              rightSection={
+                session ? <SignOutIcon size={20} /> : <SignInIcon size={20} />
+              }
+              size="xs"
+              type="button"
+            >
+              {!session && "Log in"}
+              {session && "Log out"}
             </Button>
           </Group>
         </Flex>

@@ -542,6 +542,37 @@ export const bookingsRouter = createTRPCRouter({
         });
       }
     }),
+  getNextTrip: protectedProcedure.query(async ({ ctx }) => {
+    if (
+      ctx.session.user.role !== UserRoles.MEMBER &&
+      ctx.session.user.role !== UserRoles.DRIVER
+    ) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Not allowed to use this query",
+      });
+    }
+
+    const whereCondition =
+      ctx.session.user.role === UserRoles.MEMBER
+        ? and(
+            eq(bookings.status, BookingStatus.IN_PROGRESS),
+            eq(bookings.created_by, ctx.session.user.id),
+          )
+        : eq(bookings.status, BookingStatus.IN_PROGRESS);
+
+    const [result] = await db
+      .select()
+      .from(bookings)
+      .where(whereCondition)
+      .orderBy(asc(bookings.pickupTime))
+      .limit(1);
+
+    if (!result) {
+      return null;
+    }
+    return result;
+  }),
   create: protectedProcedure
     .input(
       z.object({

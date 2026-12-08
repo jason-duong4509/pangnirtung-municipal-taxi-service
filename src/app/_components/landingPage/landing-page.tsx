@@ -1,7 +1,7 @@
 "use client";
 
 import { Box } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
+import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { authClient } from "~/server/better-auth/client";
@@ -20,6 +20,7 @@ export default function LandingPage({ bookingId }: { bookingId?: string }) {
   const { data: session, isPending } = authClient.useSession();
   const [showLoadingUI, setShowLoadingUI] = useState(true);
   const [isMember, setIsMember] = useState(false);
+  const isMobile = useMediaQuery("(max-width: 830px)");
 
   const getAdjustmentRequestedBookingQuery =
     api.bookings.getAdjustmentRequestedBooking.useQuery(undefined, {
@@ -96,10 +97,10 @@ export default function LandingPage({ bookingId }: { bookingId?: string }) {
         closeLoginModal={closeLoginModal}
         loginModalOpened={loginModalOpened}
       />
-      <Box hiddenFrom="smMd">
+      <Box style={{ display: isMobile ? "block" : "none" }}>
         <MobileLandingPage openLoginModal={openLoginModal} />
       </Box>
-      <Box visibleFrom="smMd">
+      <Box style={{ display: isMobile ? "none" : "block" }}>
         <DesktopLandingPage openLoginModal={openLoginModal} />
       </Box>
     </>
