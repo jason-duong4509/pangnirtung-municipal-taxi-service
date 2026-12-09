@@ -573,6 +573,27 @@ export const bookingsRouter = createTRPCRouter({
     }
     return result;
   }),
+  getPendingTripCount: protectedProcedure.query(async ({ ctx }) => {
+    if (ctx.session.user.role !== UserRoles.DRIVER) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Not allowed to use this query",
+      });
+    }
+
+    const [total] = await db
+      .select({ count: count() })
+      .from(bookings)
+      .where(eq(bookings.status, BookingStatus.PENDING));
+
+    if (!total) {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to get booking count",
+      });
+    }
+    return total.count;
+  }),
   create: protectedProcedure
     .input(
       z.object({

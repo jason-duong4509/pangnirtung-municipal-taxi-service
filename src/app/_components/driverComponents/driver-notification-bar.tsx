@@ -33,7 +33,6 @@ import {
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import type { RouterOutputs } from "~/server/api/root";
 import { api } from "~/trpc/react";
-import { BookingStatus } from "~/types/types";
 import AlertPopup from "../common/alert/alert";
 import BookingContents from "../common/bookingContents/booking-contents";
 import RequestAdjustmentModal from "./request-adjustment-modal";
@@ -49,6 +48,7 @@ const BookingDetails = ({
   isLoading,
   setIsLoading,
   isLoadingRef,
+  onAccept,
 }: {
   modalOpened: boolean;
   closeModal: () => void;
@@ -57,6 +57,7 @@ const BookingDetails = ({
   isLoading: boolean;
   setIsLoading: Dispatch<SetStateAction<boolean>>;
   isLoadingRef: RefObject<boolean>;
+  onAccept?: () => void;
 }) => {
   const [
     requestAdjustmentModalOpened,
@@ -71,7 +72,11 @@ const BookingDetails = ({
       setIsLoading(false);
       isLoadingRef.current = false;
       void utils.bookings.get.invalidate();
+      void utils.bookings.getPendingTripCount.invalidate();
       closeModal();
+      if (onAccept) {
+        onAccept();
+      }
     },
     onError: (error) => {
       showNotifications.error(error.message);
@@ -156,7 +161,13 @@ const BookingDetails = ({
   );
 };
 
-export default function DriverNotificationBar() {
+export default function DriverNotificationBar({
+  onAccept,
+  onNewTrip,
+}: {
+  onAccept?: () => void;
+  onNewTrip?: () => void;
+}) {
   const [events, setEvents] = useState<notificationEvent[]>([]);
   const [bookingData, setBookingData] = useState<bookingData>();
   const [
@@ -186,8 +197,12 @@ export default function DriverNotificationBar() {
       setIsLoading(false);
       isLoadingRef.current = false;
       void utils.bookings.get.invalidate();
+      void utils.bookings.getPendingTripCount.invalidate();
       closeBookingDetailsModal();
       closeAlertModal();
+      if (onAccept) {
+        onAccept();
+      }
     },
     onError: (error) => {
       showNotifications.error(error.message);
@@ -263,8 +278,17 @@ export default function DriverNotificationBar() {
         </>
       );
       setNotificationBody(body);
+      if (onNewTrip) {
+        onNewTrip();
+      }
+      void utils.bookings.getPendingTripCount.invalidate();
     }
-  }, [getBookingQuery.isLoading, getBookingQuery.data]);
+  }, [
+    getBookingQuery.isLoading,
+    getBookingQuery.data,
+    utils.bookings.getPendingTripCount.invalidate,
+    onNewTrip,
+  ]);
 
   useEffect(() => {
     let notificationColor = "gray";
@@ -391,6 +415,7 @@ export default function DriverNotificationBar() {
         isLoading={isLoading}
         isLoadingRef={isLoadingRef}
         modalOpened={bookingDetailsModalOpened}
+        onAccept={onAccept}
         openModal={openBookingDetailsModal}
         setIsLoading={setIsLoading}
       />

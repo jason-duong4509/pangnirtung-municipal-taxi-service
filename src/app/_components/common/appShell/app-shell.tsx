@@ -15,19 +15,23 @@ import PangSeal from "~/assets/icons/pang";
 import AsideButton from "./aside-button";
 
 export default function CustomAppShell({
+  hideLogo,
   navbarComponent,
   mainComponent,
   headerText,
   asideComponent,
   expandAside,
   setExpandAside,
+  headerComponents,
 }: {
+  hideLogo?: boolean;
   navbarComponent: JSX.Element;
   mainComponent: JSX.Element;
   headerText: string;
   asideComponent?: JSX.Element;
   expandAside?: boolean;
   setExpandAside?: (_: boolean) => void;
+  headerComponents?: JSX.Element;
 }) {
   const [opened, { toggle }] = useDisclosure();
   const alwaysShowNav = !useMediaQuery("(max-width: 1050px)");
@@ -58,8 +62,9 @@ export default function CustomAppShell({
           {!alwaysShowNav && (
             <Burger onClick={toggle} opened={opened} size="sm" />
           )}
-          <PangSeal height={"35px"} width={"35px"} />
+          {!hideLogo && <PangSeal height={"35px"} width={"35px"} />}
           <Title order={3}>{headerText}</Title>
+          {headerComponents}
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="md">

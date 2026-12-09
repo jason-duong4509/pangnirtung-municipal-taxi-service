@@ -5,7 +5,10 @@ import {
   Checkbox,
   CloseButton,
   Drawer,
+  Flex,
   Group,
+  Indicator,
+  Input,
   Modal,
   Pagination,
   Paper,
@@ -19,6 +22,8 @@ import {
 import { useForm } from "@mantine/form";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import {
+  CalendarIcon,
+  CarIcon,
   CheckSquareIcon,
   ListChecksIcon,
   SelectionIcon,
@@ -43,6 +48,7 @@ import AsideButton from "../_components/common/appShell/aside-button";
 import NavbarHeader from "../_components/common/appShell/navbar-header";
 import NavbarOption from "../_components/common/appShell/navbar-option";
 import BookingContents from "../_components/common/bookingContents/booking-contents";
+import BookingsDrawer from "../_components/common/bookingDrawer/booking-drawer";
 import BookingFormFull from "../_components/common/bookingFormFull/booking-form-full";
 import InstallPwaPrompt from "../_components/common/installPwaPrompt/install-pwa-prompt";
 import LoadingScreen from "../_components/common/loadingScreen/loading-screen";
@@ -80,6 +86,10 @@ export default function DriverPage() {
   const [isSelecting, setIsSelecting] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
   const [onModalSubmit, setOnModalSubmit] = useState<() => void>(() => {});
+  const shortenHeaderText = useMediaQuery("(max-width: 980px)");
+  const makeHeaderBtnsCompact = useMediaQuery("(max-width: 680px)");
+  const hideLogo = useMediaQuery("(max-width: 450px)");
+  const furtherShortenHeaderText = useMediaQuery("(max-width: 450px)");
   const isTablet = useMediaQuery("(max-width: 750px)");
   const isMobile = useMediaQuery("(max-width: 620px)");
   const isPhone = useMediaQuery("(max-width: 550px)");
@@ -120,6 +130,12 @@ export default function DriverPage() {
   const [page, setPage] = useState(1);
   const [numberOfRows, setNumberOfRows] = useState(0);
   const [pageSize, setPageSize] = useState(0);
+  const [newPendingTripCount, setNewPendingTripCount] = useState(0);
+  const [
+    bookingDrawerOpened,
+    { open: openBookingDrawer, close: closeBookingDrawer },
+  ] = useDisclosure(false);
+  const utils = api.useUtils();
 
   useEffect(() => {
     if (session && session.user.role === UserRoles.DRIVER && showLoadingUI) {
@@ -193,6 +209,7 @@ export default function DriverPage() {
       showNotifications.success("Accepted successfully");
       setIsMutating(false);
       getBookingsQuery.refetch();
+      void utils.bookings.getPendingTripCount.invalidate();
       closeDrawer();
       closeAlertModal();
       setIsSelecting(false);
@@ -254,6 +271,15 @@ export default function DriverPage() {
       setIsMutating(false);
       isMutatingRef.current = false;
     },
+  });
+
+  const getPendingTripCountQuery = api.bookings.getPendingTripCount.useQuery(
+    undefined,
+    { enabled: session?.user.role === UserRoles.DRIVER },
+  );
+
+  const getNextTripQuery = api.bookings.getNextTrip.useQuery(undefined, {
+    enabled: session?.user.role === UserRoles.DRIVER,
   });
 
   useEffect(() => {
@@ -376,7 +402,10 @@ export default function DriverPage() {
   return (
     <>
       <aside>
-        <DriverNotificationBar />
+        <DriverNotificationBar
+          onAccept={() => setNewPendingTripCount((v) => v - 1)}
+          onNewTrip={() => setNewPendingTripCount((v) => v + 1)}
+        />
         <RequestAdjustmentModal
           bookingId={form.getValues().id}
           closeModal={() => {
@@ -655,11 +684,96 @@ export default function DriverPage() {
             </>
           }
           expandAside={expandAside}
-          headerText={
-            isMobile
-              ? `${viewAcceptedTrips ? "Accepted Trips" : "Pending Trips"}`
-              : `Municipal Taxi Service ${viewAcceptedTrips ? "- Accepted Trips" : "- Pending Trips"}`
+          headerComponents={
+            <Group flex={1} justify="flex-end">
+              <BookingsDrawer
+                closeDrawer={closeBookingDrawer}
+                drawerContents={
+                  getNextTripQuery.data === null
+                    ? undefined
+                    : getNextTripQuery.data
+                }
+                drawerOpened={bookingDrawerOpened}
+              />
+              <Button
+                c={"black"}
+                color="buttonColor"
+                onClick={() => {
+                  if (getNextTripQuery.data) {
+                    openBookingDrawer();
+                  }
+                }}
+                p={0}
+                px={"xs"}
+                variant="outline"
+              >
+                {!makeHeaderBtnsCompact &&
+                  `Next Trip: ${getNextTripQuery.data === null ? "None" : getNextTripQuery.data === undefined ? "Fetching..." : dbTimeToPrettyString(getNextTripQuery.data.pickupTime)}`}
+                {makeHeaderBtnsCompact && (
+                  <Flex align="center" direction={"column"} justify="center">
+                    <Flex align="center" direction={"row"} justify="center">
+                      <CalendarIcon size={20} />
+                      <Input.Label style={{ fontSize: "12px" }}>
+                        Next
+                      </Input.Label>
+                    </Flex>
+                    <Input.Description style={{ fontSize: "11px" }}>
+                      {getNextTripQuery.data === null
+                        ? "None"
+                        : getNextTripQuery.data === undefined
+                          ? "Fetching..."
+                          : dbTimeToPrettyString(
+                              getNextTripQuery.data.pickupTime,
+                            ).split("at ")[1]}
+                    </Input.Description>
+                  </Flex>
+                )}
+              </Button>
+              <Indicator
+                disabled={newPendingTripCount === 0}
+                inline
+                label={`${newPendingTripCount}`}
+                size={16}
+              >
+                <Button
+                  c={"black"}
+                  color="buttonColor"
+                  onClick={() => {
+                    setViewAcceptedTrips(false);
+                    setViewPendingTrips(true);
+                    setSelectedRows([]);
+                    setNewPendingTripCount(0);
+                  }}
+                  p={0}
+                  px={"xs"}
+                  variant="outline"
+                >
+                  {!makeHeaderBtnsCompact &&
+                    (getPendingTripCountQuery.data
+                      ? `${getPendingTripCountQuery.data > 999 ? "999+" : getPendingTripCountQuery.data} Pending Trips`
+                      : "Loading Trip Count...")}
+                  {makeHeaderBtnsCompact && (
+                    <Stack align="center" gap={0} justify="center">
+                      <CarIcon size={20} />
+                      <Input.Description style={{ fontSize: "11px" }}>
+                        {getPendingTripCountQuery.data
+                          ? `${getPendingTripCountQuery.data > 999 ? "999+" : getPendingTripCountQuery.data}`
+                          : "Loading Trip Count..."}
+                      </Input.Description>
+                    </Stack>
+                  )}
+                </Button>
+              </Indicator>
+            </Group>
           }
+          headerText={
+            furtherShortenHeaderText
+              ? `${viewAcceptedTrips ? "Accepted" : "Pending"}`
+              : shortenHeaderText
+                ? `${viewAcceptedTrips ? "Accepted Trips" : "Pending Trips"}`
+                : `Municipal Taxi Service ${viewAcceptedTrips ? "- Accepted Trips" : "- Pending Trips"}`
+          }
+          hideLogo={hideLogo}
           mainComponent={
             <Paper bg={"primaryColor"} h={"80%"} p={"sm"} radius="lg" w={"90%"}>
               <Stack gap={0} h={"100%"}>
@@ -726,6 +840,7 @@ export default function DriverPage() {
                     setViewAcceptedTrips(false);
                     setViewPendingTrips(true);
                     setSelectedRows([]);
+                    setNewPendingTripCount(0);
                   }}
                   text={"Pending Trips"}
                 />
