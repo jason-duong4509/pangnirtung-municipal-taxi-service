@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { dbTimeToPrettyString } from "~/lib/helpers";
 import { authClient } from "~/server/better-auth/client";
 import { api } from "~/trpc/react";
+import { UserRoles } from "~/types/types";
 import BookingsDrawer from "../../common/bookingDrawer/booking-drawer";
 
 export default function NextTripNotification({
@@ -32,7 +33,7 @@ export default function NextTripNotification({
   const { data: session } = authClient.useSession();
 
   const getNextTripQuery = api.bookings.getNextTrip.useQuery(undefined, {
-    enabled: session !== null,
+    enabled: session?.user.role === UserRoles.MEMBER,
   });
 
   useEffect(() => {

@@ -733,7 +733,8 @@ export const checkTripTableFilters = (
         | { filter: "Pick-up Address"; filterKeyword: string }
         | { filter: "Pick-up Time"; filterKeyword: Date }
         | { filter: "Reason For Trip"; filterKeyword: string }
-        | { filter: "Requested Verification?"; filterKeyword: "Yes" | "No" };
+        | { filter: "Requested Verification?"; filterKeyword: "Yes" | "No" }
+        | { filter: "Name"; filterKeyword: string };
     } => {
   if (
     input.filter === undefined ||
@@ -843,6 +844,14 @@ export const checkTripTableFilters = (
         errorMessage: `Invalid filter keyword for Requested Verification filter: ${input.filterKeyword}`,
       };
     }
+  } else if (input.filter === "Name" && input.filterKeyword) {
+    return {
+      isProper: true,
+      formattedInput: {
+        filter: "Name",
+        filterKeyword: `${input.filterKeyword}`.trim(),
+      },
+    };
   } else {
     return {
       isProper: false,

@@ -18,6 +18,7 @@ import {
   Table,
   Text,
   Title,
+  Tooltip,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
@@ -93,7 +94,6 @@ export default function DriverPage() {
   const isTablet = useMediaQuery("(max-width: 750px)");
   const isMobile = useMediaQuery("(max-width: 620px)");
   const isPhone = useMediaQuery("(max-width: 550px)");
-  const shortenTripReason = useMediaQuery("(max-width: 850px)");
   const [alertTitleText, setAlertTitleText] = useState("Confirm Action");
   const [alertBodyComponent, setAlertBodyComponent] = useState(
     <Text>Are you sure?</Text>,
@@ -357,30 +357,71 @@ export default function DriverPage() {
               />
             </Table.Td>
           )}
-          <Table.Td>{dbTimeToPrettyString(booking.pickupTime)}</Table.Td>
           <Table.Td>
-            {booking.pickupAddr.length > 15
-              ? `${booking.pickupAddr.slice(0, 12)}...`
-              : booking.pickupAddr}
+            <Tooltip
+              label={dbTimeToPrettyString(booking.pickupTime)}
+              transitionProps={{ duration: 0 }}
+            >
+              <Text lineClamp={3} size={"sm"}>
+                {dbTimeToPrettyString(booking.pickupTime)}
+              </Text>
+            </Tooltip>
           </Table.Td>
           <Table.Td>
-            {booking.destAddr.length > 15
-              ? `${booking.destAddr.slice(0, 12)}...`
-              : booking.destAddr}
+            <Tooltip label={booking.name} transitionProps={{ duration: 0 }}>
+              <Text lineClamp={3} size={"sm"}>
+                {booking.name}
+              </Text>
+            </Tooltip>
           </Table.Td>
           {!isPhone && (
-            <Table.Td>{formatString(booking.paymentMethod)}</Table.Td>
+            <Table.Td>
+              <Tooltip
+                label={booking.pickupAddr}
+                transitionProps={{ duration: 0 }}
+              >
+                <Text lineClamp={3} size={"sm"}>
+                  {booking.pickupAddr}
+                </Text>
+              </Tooltip>
+            </Table.Td>
+          )}
+          <Table.Td>
+            <Tooltip label={booking.destAddr} transitionProps={{ duration: 0 }}>
+              <Text lineClamp={3} size={"sm"}>
+                {booking.destAddr}
+              </Text>
+            </Tooltip>
+          </Table.Td>
+          {!isPhone && (
+            <Table.Td>
+              <Tooltip
+                label={formatString(booking.paymentMethod)}
+                transitionProps={{ duration: 0 }}
+              >
+                <Text lineClamp={3} size={"sm"}>
+                  {formatString(booking.paymentMethod)}
+                </Text>
+              </Tooltip>
+            </Table.Td>
           )}
           {!isMobile && (
-            <Table.Td>{booking.requestVerification ? "Yes" : "No"}</Table.Td>
-          )}
-          {!isTablet && (
             <Table.Td>
-              {shortenTripReason && booking.tripReason.length > 15
-                ? `${booking.tripReason.slice(0, 12)}...`
-                : booking.tripReason.length > 30
-                  ? `${booking.tripReason.slice(0, 27)}...`
-                  : booking.tripReason}
+              <Tooltip
+                label={booking.requestVerification ? "Yes" : "No"}
+                transitionProps={{ duration: 0 }}
+              >
+                <Text lineClamp={3} size={"sm"}>
+                  {booking.requestVerification ? "Yes" : "No"}
+                </Text>
+              </Tooltip>
+            </Table.Td>
+          )}
+          {!isMobile && (
+            <Table.Td>
+              <Text lineClamp={3} size={"sm"}>
+                {booking.tripReason}
+              </Text>
             </Table.Td>
           )}
         </Table.Tr>
@@ -781,18 +822,102 @@ export default function DriverPage() {
                   minWidth={0}
                   style={{ flex: 1, minHeight: 0 }}
                 >
-                  <Table highlightOnHover stickyHeader>
+                  <Table
+                    highlightOnHover
+                    layout="fixed"
+                    stickyHeader
+                    style={{ width: "100%" }}
+                  >
                     <Table.Thead>
                       <Table.Tr>
-                        {isSelecting && <Table.Th>Select?</Table.Th>}
-                        <Table.Th>Pick-up Time</Table.Th>
-                        <Table.Th>Pick-up Address</Table.Th>
-                        <Table.Th>Destination</Table.Th>
-                        {!isPhone && <Table.Th>Payment Method</Table.Th>}
-                        {!isMobile && (
-                          <Table.Th>Requested Verification?</Table.Th>
+                        {isSelecting && (
+                          <Table.Th
+                            style={{
+                              width: isPhone
+                                ? "10%"
+                                : isMobile
+                                  ? "10%"
+                                  : isTablet
+                                    ? "6%"
+                                    : "6%",
+                            }}
+                          ></Table.Th>
                         )}
-                        {!isTablet && <Table.Th>Reason for Trip</Table.Th>}
+                        <Table.Th
+                          style={{
+                            width: isPhone
+                              ? "30%"
+                              : isMobile
+                                ? "20%"
+                                : isTablet
+                                  ? "17%"
+                                  : "14%",
+                          }}
+                        >
+                          Pick-up Time
+                        </Table.Th>
+                        <Table.Th
+                          style={{
+                            width: isPhone
+                              ? "25%"
+                              : isMobile
+                                ? "18%"
+                                : isTablet
+                                  ? "12%"
+                                  : "14%",
+                          }}
+                        >
+                          Name
+                        </Table.Th>
+                        {!isPhone && (
+                          <Table.Th
+                            style={{
+                              width: isMobile
+                                ? "20%"
+                                : isTablet
+                                  ? "17%"
+                                  : "14%",
+                            }}
+                          >
+                            Pick-up Address
+                          </Table.Th>
+                        )}
+                        <Table.Th
+                          style={{
+                            width: isPhone
+                              ? "35%"
+                              : isMobile
+                                ? "22%"
+                                : isTablet
+                                  ? "19%"
+                                  : "14%",
+                          }}
+                        >
+                          Destination
+                        </Table.Th>
+                        {!isPhone && (
+                          <Table.Th
+                            style={{
+                              width: isMobile
+                                ? "20%"
+                                : isTablet
+                                  ? "15%"
+                                  : "14%",
+                            }}
+                          >
+                            Payment Method
+                          </Table.Th>
+                        )}
+                        {!isMobile && (
+                          <Table.Th style={{ width: isTablet ? "20%" : "14%" }}>
+                            Requested Verification?
+                          </Table.Th>
+                        )}
+                        {!isTablet && (
+                          <Table.Th style={{ width: "16%" }}>
+                            Reason for Trip
+                          </Table.Th>
+                        )}
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>

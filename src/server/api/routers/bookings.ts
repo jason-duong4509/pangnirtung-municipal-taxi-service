@@ -306,57 +306,66 @@ export const bookingsRouter = createTRPCRouter({
                 eq(bookings.status, input.bookingStatus),
                 filters === undefined || filters["filter"] === null
                   ? undefined
-                  : filters["filter"] === "Destination Address" &&
-                      filters["filterKeyword"]
-                    ? ilike(bookings.destAddr, `%${filters["filterKeyword"]}%`)
-                    : filters["filter"] === "Payment Method" &&
+                  : filters["filter"] === "Name" && filters["filterKeyword"]
+                    ? ilike(bookings.name, `%${filters["filterKeyword"]}%`)
+                    : filters["filter"] === "Destination Address" &&
                         filters["filterKeyword"]
-                      ? eq(
-                          bookings.paymentMethod,
-                          filters["filterKeyword"] === PaymentMethods.CASH
-                            ? PaymentMethods.CASH
-                            : filters["filterKeyword"] ===
-                                PaymentMethods.CREDIT_CARD
-                              ? PaymentMethods.CREDIT_CARD
-                              : PaymentMethods.RIDES,
+                      ? ilike(
+                          bookings.destAddr,
+                          `%${filters["filterKeyword"]}%`,
                         )
-                      : filters["filter"] === "Pick-up Address" &&
+                      : filters["filter"] === "Payment Method" &&
                           filters["filterKeyword"]
-                        ? ilike(
-                            bookings.pickupAddr,
-                            `%${filters["filterKeyword"]}%`,
+                        ? eq(
+                            bookings.paymentMethod,
+                            filters["filterKeyword"] === PaymentMethods.CASH
+                              ? PaymentMethods.CASH
+                              : filters["filterKeyword"] ===
+                                  PaymentMethods.CREDIT_CARD
+                                ? PaymentMethods.CREDIT_CARD
+                                : PaymentMethods.RIDES,
                           )
-                        : filters["filter"] === "Pick-up Time" &&
+                        : filters["filter"] === "Pick-up Address" &&
                             filters["filterKeyword"]
-                          ? and(
-                              gte(
-                                bookings.pickupTime,
-                                dayjs
-                                  .tz(filters["filterKeyword"], IANA_TIME_ZONE)
-                                  .startOf("day")
-                                  .toDate(),
-                              ),
-                              lt(
-                                bookings.pickupTime,
-                                dayjs
-                                  .tz(nextDay, IANA_TIME_ZONE)
-                                  .startOf("day")
-                                  .toDate(),
-                              ),
+                          ? ilike(
+                              bookings.pickupAddr,
+                              `%${filters["filterKeyword"]}%`,
                             )
-                          : filters["filter"] === "Reason For Trip" &&
+                          : filters["filter"] === "Pick-up Time" &&
                               filters["filterKeyword"]
-                            ? ilike(
-                                bookings.tripReason,
-                                `%${filters["filterKeyword"]}%`,
+                            ? and(
+                                gte(
+                                  bookings.pickupTime,
+                                  dayjs
+                                    .tz(
+                                      filters["filterKeyword"],
+                                      IANA_TIME_ZONE,
+                                    )
+                                    .startOf("day")
+                                    .toDate(),
+                                ),
+                                lt(
+                                  bookings.pickupTime,
+                                  dayjs
+                                    .tz(nextDay, IANA_TIME_ZONE)
+                                    .startOf("day")
+                                    .toDate(),
+                                ),
                               )
-                            : filters["filter"] === "Requested Verification?" &&
+                            : filters["filter"] === "Reason For Trip" &&
                                 filters["filterKeyword"]
-                              ? eq(
-                                  bookings.requestVerification,
-                                  filters["filterKeyword"] === "Yes",
+                              ? ilike(
+                                  bookings.tripReason,
+                                  `%${filters["filterKeyword"]}%`,
                                 )
-                              : undefined,
+                              : filters["filter"] ===
+                                    "Requested Verification?" &&
+                                  filters["filterKeyword"]
+                                ? eq(
+                                    bookings.requestVerification,
+                                    filters["filterKeyword"] === "Yes",
+                                  )
+                                : undefined,
               ),
             );
 
