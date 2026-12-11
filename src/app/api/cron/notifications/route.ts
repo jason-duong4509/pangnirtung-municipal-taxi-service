@@ -96,7 +96,7 @@ export async function GET(request: Request) {
               payload: {
                 title: "Upcoming booking",
                 body: `Your trip to ${booking.destAddr} ${timeLeftText}`,
-                url: "/",
+                url: `/view-booking/${booking.id}`,
               },
             });
           } catch (error: any) {

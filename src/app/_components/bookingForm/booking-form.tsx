@@ -5,7 +5,6 @@ import {
   Button,
   Center,
   Checkbox,
-  Drawer,
   Grid,
   Group,
   Input,
@@ -14,7 +13,6 @@ import {
   Paper,
   Radio,
   ScrollArea,
-  Select,
   Stack,
   Text,
   Textarea,
@@ -42,11 +40,10 @@ import {
   type JSX,
   type SetStateAction,
   useEffect,
-  useRef,
   useState,
 } from "react";
 import { IMaskInput } from "react-imask";
-import { dbTimeToLocalTime, formatString } from "~/lib/helpers";
+import { formatString } from "~/lib/helpers";
 import {
   checkAddress,
   checkBookingType,
@@ -63,17 +60,17 @@ import type { RouterOutputs } from "~/server/api/root";
 import { authClient } from "~/server/better-auth/client";
 import { api } from "~/trpc/react";
 import {
-  BookingStatus,
+  AddressFieldType,
   BookingTypes,
   BookingValueTypes,
   PaymentMethods,
 } from "~/types/types";
-import AlertPopup from "../common/alert/alert";
-import BookingContents from "../common/bookingContents/booking-contents";
+import BookingsDrawer from "../common/bookingDrawer/booking-drawer";
 import NameNumberPresetModal from "../common/namePhonePreset/name-number-preset-modal";
 import PaymentModal from "../common/payment/payment";
+import RideReviewModal from "../rideReview/ride-review-modal";
 import AddressDropdown from "./booking-form-components/address-drop-down-field";
-import PickupTimeInput from "./booking-form-components/pick-up-time-field";
+import CustomDateTimePicker from "./booking-form-components/custom-date-time-picker";
 
 //Enum constants to denote what UI is displayed to the user
 const BookingUIStates = {
@@ -89,303 +86,6 @@ const BookingUIStates = {
 type BookingUIStates = (typeof BookingUIStates)[keyof typeof BookingUIStates];
 
 type bookingsData = RouterOutputs["bookings"]["get"]["data"][0];
-
-//Drawer component taken straight off the drawer from /bookings-history
-//can be refactored to reuse the same component
-const BookingsDrawer = ({
-  closeDrawer,
-  drawerOpened,
-  drawerContents,
-}: {
-  closeDrawer: () => void;
-  drawerOpened: boolean;
-  drawerContents: bookingsData | undefined;
-}) => {
-  const [formSubmitting, setFormSubmitting] = useState(false);
-  const formSubmittingRef = useRef(false);
-  const [alertModalOpened, { open: openAlertModal, close: closeAlertModal }] =
-    useDisclosure(false);
-  const [alertBodyComponent, setAlertBodyComponent] = useState(
-    <Text>Are you sure?</Text>,
-  );
-  const [onModalSubmit, setOnModalSubmit] = useState<() => void>(() => {});
-
-  const updateBookingMutation = api.bookings.update.useMutation({
-    onSuccess: () => {
-      showNotifications.success("Booking updated");
-      setFormSubmitting(false);
-      closeDrawer();
-      closeAlertModal();
-      formSubmittingRef.current = false;
-    },
-    onError: (error) => {
-      showNotifications.error(error.message);
-      setFormSubmitting(false);
-      formSubmittingRef.current = false;
-    },
-  });
-
-  const cancelBookingMutation = api.bookings.cancel.useMutation({
-    onSuccess: () => {
-      showNotifications.success("Cancelled successfully");
-      setFormSubmitting(false);
-      formSubmittingRef.current = false;
-      closeDrawer();
-      closeAlertModal();
-    },
-    onError: (error) => {
-      showNotifications.error(error.message);
-      setFormSubmitting(false);
-      formSubmittingRef.current = false;
-    },
-  });
-
-  const bookingForm = useForm<{
-    pickupTime: string | null;
-    pickupAddr: string;
-    destAddr: string;
-    name: string;
-    reasonForTrip: string;
-    phoneNumber: string;
-  }>({
-    mode: "uncontrolled",
-
-    initialValues: {
-      pickupTime: null as string | null,
-      pickupAddr: "",
-      destAddr: "",
-      name: "",
-      reasonForTrip: "",
-      phoneNumber: "",
-    },
-
-    //Frontend field checks
-    validate: {
-      pickupTime: (value) => {
-        const result = checkPickUpTime(value as string | null);
-
-        if (result.isProper) {
-          return null;
-        } else {
-          return result.errorMessage;
-        }
-      },
-      phoneNumber: (value) => {
-        const result = checkPhoneNumber(value);
-
-        if (result.isProper) {
-          return null;
-        } else {
-          return result.errorMessage;
-        }
-      },
-      pickupAddr: (value) => {
-        const result = checkAddress(value);
-
-        if (result.isProper) {
-          return null;
-        } else {
-          return result.errorMessage;
-        }
-      },
-      destAddr: (value) => {
-        const result = checkAddress(value);
-
-        if (result.isProper) {
-          return null;
-        } else {
-          return result.errorMessage;
-        }
-      },
-      name: (value) => {
-        const result = checkName(value);
-
-        if (result.isProper) {
-          return null;
-        } else {
-          return result.errorMessage;
-        }
-      },
-      reasonForTrip: (value) => {
-        const result = checkTripReason(value);
-
-        if (result.isProper) {
-          return null;
-        } else {
-          return result.errorMessage;
-        }
-      },
-    },
-  });
-
-  useEffect(() => {
-    if (!drawerContents) {
-      return;
-    }
-
-    //--Prefill mantine form with booking data--
-    bookingForm.setInitialValues({
-      pickupTime: dbTimeToLocalTime(drawerContents.pickupTime),
-      pickupAddr: drawerContents.pickupAddr,
-      destAddr: drawerContents.destAddr,
-      name: drawerContents.name,
-      reasonForTrip: drawerContents.tripReason,
-      phoneNumber: drawerContents.contactPhone,
-    });
-    bookingForm.setValues({
-      pickupTime: dbTimeToLocalTime(drawerContents.pickupTime),
-      pickupAddr: drawerContents.pickupAddr,
-      destAddr: drawerContents.destAddr,
-      name: drawerContents.name,
-      reasonForTrip: drawerContents.tripReason,
-      phoneNumber: drawerContents.contactPhone,
-    });
-    //------------------------------------------
-
-    bookingForm.resetDirty();
-  }, [
-    drawerContents,
-    bookingForm.setValues,
-    bookingForm.setInitialValues,
-    bookingForm.resetDirty,
-  ]);
-
-  const handleFormOnSubmit = async (values: typeof bookingForm.values) => {
-    if (formSubmittingRef.current || !drawerContents) {
-      //If form is already submitting
-      return;
-    }
-    setFormSubmitting(true);
-    formSubmittingRef.current = true;
-
-    updateBookingMutation.mutate({
-      pickupAddr: values.pickupAddr,
-      destAddr: values.destAddr,
-      name: values.name,
-      pickupTime: values.pickupTime as string | null,
-      bookingId: drawerContents.id,
-      tripReason: values.reasonForTrip,
-      contactPhone: values.phoneNumber,
-    });
-  };
-
-  const handleDelete = (bookingId: number) => {
-    if (formSubmittingRef.current) {
-      return;
-    }
-    setFormSubmitting(true);
-    formSubmittingRef.current = true;
-
-    cancelBookingMutation.mutate({
-      bookingIds: [bookingId],
-    });
-  };
-
-  if (!drawerContents) {
-    return;
-  }
-  return (
-    <>
-      <AlertPopup
-        abortButtonText={"Back"}
-        body={alertBodyComponent}
-        closeModal={closeAlertModal}
-        confirmButtonText={"Confirm"}
-        isLoading={formSubmitting}
-        modalOpened={alertModalOpened}
-        onConfirm={() => onModalSubmit()}
-        titleText={"Are you Sure?"}
-      />
-      <Drawer
-        offset={8}
-        onClose={closeDrawer}
-        opened={drawerOpened}
-        radius="md"
-        styles={
-          drawerContents.status === BookingStatus.PENDING
-            ? { body: { paddingBottom: 0 } }
-            : undefined
-        }
-        title={
-          drawerContents.status === BookingStatus.PENDING
-            ? "Edit Trip"
-            : "View Trip"
-        }
-      >
-        <Stack h={"calc(100dvh - 75px)"}>
-          {drawerContents.status !== BookingStatus.PENDING && (
-            <BookingContents bookingData={drawerContents} readOnly={true} />
-          )}
-          {drawerContents.status === BookingStatus.PENDING && (
-            <>
-              <BookingContents
-                bookingData={drawerContents}
-                form={bookingForm}
-                readOnly={false}
-              />
-              <Stack bottom={"0%"} flex={1} justify="flex-end" pos={"sticky"}>
-                <Group bg={"primaryColor"} grow py={"md"}>
-                  <Button
-                    c={"black"}
-                    color="buttonColor"
-                    onClick={() => {
-                      openAlertModal();
-                      setAlertBodyComponent(
-                        <>
-                          <Text>
-                            No charges will be made to trips that are cancelled
-                            while pending
-                          </Text>
-                          <Text>This action cannot be undone!</Text>
-                        </>,
-                      );
-                      setOnModalSubmit(
-                        () => () => handleDelete(drawerContents.id),
-                      );
-                    }}
-                    p={0}
-                    size="compact-sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    Cancel Trip
-                  </Button>
-                  <Button
-                    c={bookingForm.isDirty() ? "black" : undefined}
-                    color="buttonColor"
-                    disabled={!bookingForm.isDirty()}
-                    form="booking-form"
-                    onClick={() => {
-                      bookingForm.validate();
-                      if (bookingForm.isValid()) {
-                        openAlertModal();
-                        setAlertBodyComponent(
-                          <Text>
-                            Trip information will be changed. Are you sure?
-                          </Text>,
-                        );
-                        setOnModalSubmit(
-                          () => () =>
-                            bookingForm.onSubmit(handleFormOnSubmit)(),
-                        );
-                      }
-                    }}
-                    p={0}
-                    size="compact-sm"
-                    type="button"
-                    variant="filled"
-                  >
-                    Update Trip
-                  </Button>
-                </Group>
-              </Stack>
-            </>
-          )}
-        </Stack>
-      </Drawer>
-    </>
-  );
-};
 
 //Locally reused component for UIs in the booking process
 const FormUI = ({
@@ -525,10 +225,8 @@ const FormUI = ({
 
 export default function BookingForm({
   openLoginModal,
-  toggleBurger,
 }: {
   openLoginModal: () => void;
-  toggleBurger: () => void;
 }) {
   const [pickupAddr, setPickupAddr] = useState("");
   const [destAddr, setDestAddr] = useState("");
@@ -567,6 +265,10 @@ export default function BookingForm({
     { open: openPaymentModal, close: closePaymentModal },
   ] = useDisclosure(false);
   const [discountCode, setDiscountCode] = useState<string | null>(null);
+  const [
+    rideReviewModalOpened,
+    { open: openRideReviewModal, close: closeRideReviewModal },
+  ] = useDisclosure(false);
 
   const getUserQuery = api.users.getSelf.useQuery(undefined, {
     enabled: false,
@@ -805,7 +507,6 @@ export default function BookingForm({
       pickupTime: values.pickupTime,
       tripReason: values.reasonForTrip,
       paymentMethod: values.paymentMethod,
-      reminders: values.receiveReminders,
       requestVerification: values.requestVerification,
       contactEmail: sendReceiptToEmail ? values.contactEmail : "",
       contactPhone: values.contactPhone,
@@ -862,6 +563,14 @@ export default function BookingForm({
       style={{ overflow: "hidden" }}
       w={"100%"}
     >
+      {drawerContents && (
+        <RideReviewModal
+          bookingId={drawerContents.id}
+          closeModal={closeRideReviewModal}
+          completedReview={drawerContents.completedReview}
+          modalOpened={rideReviewModalOpened}
+        />
+      )}
       <BookingsDrawer
         closeDrawer={closeDrawer}
         drawerContents={drawerContents}
@@ -933,6 +642,7 @@ export default function BookingForm({
               </Grid.Col>
               <Grid.Col span={6}>
                 <AddressDropdown
+                  addressType={AddressFieldType.PICKUP}
                   ariaLabel="Text box with previously entered pick-up address"
                   changeValue={setPickupAddr}
                   fieldName="pickupAddr"
@@ -948,7 +658,10 @@ export default function BookingForm({
                 <Text>Pick-up Time</Text>
               </Grid.Col>
               <Grid.Col span={6}>
-                <PickupTimeInput form={bookingForm} formField={"pickupTime"} />
+                <CustomDateTimePicker
+                  form={bookingForm}
+                  formField={"pickupTime"}
+                />
               </Grid.Col>
             </Grid>
             <Grid gutter={0}>
@@ -957,6 +670,7 @@ export default function BookingForm({
               </Grid.Col>
               <Grid.Col span={6}>
                 <AddressDropdown
+                  addressType={AddressFieldType.DESTINATION}
                   ariaLabel="Text box with previously entered destination address"
                   changeValue={setDestAddr}
                   fieldName="destAddr"
@@ -999,42 +713,27 @@ export default function BookingForm({
                 />
               </Grid.Col>
             </Grid>
-            <Grid gutter={0}>
-              <Grid.Col span={6}>
-                <Text>Receive Reminders? (requires app)</Text>
-              </Grid.Col>
-              <Grid.Col span={6}>
-                <MantineProvider theme={{ cursorType: "pointer" }}>
-                  <Checkbox
-                    aria-label="Consent to receive reminders check box"
-                    color="buttonColor"
-                    key={bookingForm.key("receiveReminders")}
-                    label="Yes"
-                    {...bookingForm.getInputProps("receiveReminders", {
-                      type: "checkbox",
-                    })}
-                  />
-                </MantineProvider>
-              </Grid.Col>
-            </Grid>
-            <Grid gutter={0}>
-              <Grid.Col span={6}>
-                <Text>Request Resident Verification?</Text>
-              </Grid.Col>
-              <Grid.Col span={6}>
-                <MantineProvider theme={{ cursorType: "pointer" }}>
-                  <Checkbox
-                    aria-label="Request to undergo resident verification"
-                    color="buttonColor"
-                    key={bookingForm.key("requestVerification")}
-                    label="Yes"
-                    {...bookingForm.getInputProps("requestVerification", {
-                      type: "checkbox",
-                    })}
-                  />
-                </MantineProvider>
-              </Grid.Col>
-            </Grid>
+            {getUserQuery.data &&
+              getUserQuery.data[0]?.profile.isResident === false && (
+                <Grid gutter={0}>
+                  <Grid.Col span={6}>
+                    <Text>Request Resident Verification?</Text>
+                  </Grid.Col>
+                  <Grid.Col span={6}>
+                    <MantineProvider theme={{ cursorType: "pointer" }}>
+                      <Checkbox
+                        aria-label="Request to undergo resident verification"
+                        color="buttonColor"
+                        key={bookingForm.key("requestVerification")}
+                        label=""
+                        {...bookingForm.getInputProps("requestVerification", {
+                          type: "checkbox",
+                        })}
+                      />
+                    </MantineProvider>
+                  </Grid.Col>
+                </Grid>
+              )}
             <Grid gutter={0}>
               <Grid.Col span={6}>
                 <Text>Send Receipt to Email?</Text>
@@ -1045,7 +744,7 @@ export default function BookingForm({
                     aria-label="Send receipt to email checkbox"
                     checked={sendReceiptToEmail}
                     color="buttonColor"
-                    label="Yes"
+                    label=""
                     onChange={() => setSendReceiptToEmail(!sendReceiptToEmail)}
                   />
                 </MantineProvider>
@@ -1093,9 +792,10 @@ export default function BookingForm({
       <FormUI
         body={
           <>
-            <PickupTimeInput form={bookingForm} formField={"pickupTime"} />
+            <CustomDateTimePicker form={bookingForm} formField={"pickupTime"} />
 
             <AddressDropdown
+              addressType={AddressFieldType.PICKUP}
               ariaLabel="Pick-up address field"
               changeValue={setPickupAddr}
               fieldName="pickupAddr"
@@ -1105,6 +805,7 @@ export default function BookingForm({
               placeholder="Pick-up Address"
             />
             <AddressDropdown
+              addressType={AddressFieldType.DESTINATION}
               ariaLabel="Destination address field"
               changeValue={setDestAddr}
               fieldName="destAddr"
@@ -1167,7 +868,7 @@ export default function BookingForm({
                   type="button"
                   variant="transparent"
                 >
-                  Load Name + Number Preset
+                  Load a Person
                 </Button>
               </div>
               <Textarea
@@ -1357,35 +1058,31 @@ export default function BookingForm({
               </Text>
 
               <Text>
-                Download the app to receive in-app notifications and an app-like
-                experience
+                Have comments or suggestions about your trip experience? Leave a
+                ride review below!
               </Text>
-              <Group justify="flex-start">
+
+              <Group grow>
                 <Button
                   c={"black"}
-                  fw={"normal"}
-                  onClick={() => toggleBurger()}
-                  p={0}
-                  size="compact-sm"
-                  style={{ textDecoration: "underline" }}
+                  color="buttonColor"
+                  onClick={() => {
+                    openDrawer();
+                    getBookingQuery.refetch();
+                  }}
                   type="button"
-                  variant="transparent"
                 >
-                  Download the app
+                  View and Edit Trip
+                </Button>
+                <Button
+                  c={"black"}
+                  color="buttonColor"
+                  onClick={() => openRideReviewModal()}
+                  type="button"
+                >
+                  Add a Ride Review
                 </Button>
               </Group>
-
-              <Button
-                c={"black"}
-                color="buttonColor"
-                onClick={() => {
-                  openDrawer();
-                  getBookingQuery.refetch();
-                }}
-                type="button"
-              >
-                View and Edit Trip
-              </Button>
             </Stack>
           </Paper>
         )}

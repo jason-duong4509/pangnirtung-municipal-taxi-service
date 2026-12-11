@@ -10,7 +10,12 @@ import {
   checkReportAppTitle,
 } from "~/lib/input-checkers";
 import { db } from "~/server/db";
-import { appIssues, appIssuesHasTags, appIssuesTags } from "~/server/db/schema";
+import {
+  appIssues,
+  appIssuesHasTags,
+  appIssuesTags,
+  bookings,
+} from "~/server/db/schema";
 import { UserRoles } from "~/types/types";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
@@ -403,6 +408,132 @@ export const reportAppRouter = createTRPCRouter({
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Failed to create app issue entry",
+        });
+      }
+    }),
+  createRideReview: protectedProcedure
+    .input(
+      z.object({
+        bookingId: z.number(),
+        comments: z.string(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (ctx.session.user.role !== UserRoles.MEMBER) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Only members can create ride reviews",
+        });
+      }
+
+      //--Input checking--
+      const reportAppCommentsCheck = checkReportAppComments(input.comments);
+      let comments = undefined as undefined | string;
+      if (reportAppCommentsCheck.isProper) {
+        comments = reportAppCommentsCheck.formattedInput;
+      } else {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: reportAppCommentsCheck.errorMessage,
+        });
+      }
+      //------------------
+
+      const formattedComments = `Ride Review for Booking ID: ${input.bookingId}\n\n${comments}`;
+
+      try {
+        const [booking] = await db
+          .select()
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.id, input.bookingId),
+              eq(bookings.created_by, ctx.session.user.id),
+            ),
+          );
+        if (!booking) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `No booking found: ${input.bookingId}`,
+          });
+        } else if (booking.completedReview) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "This booking already has a review completed",
+          });
+        } else if (booking.requiresAdjustment) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message:
+              "Cannot leave a review for a booking that requires an adjustment",
+          });
+        }
+
+        const [rideReviewTag] = await db
+          .select()
+          .from(appIssuesTags)
+          .where(eq(appIssuesTags.name, "Ride Review"));
+        if (!rideReviewTag) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Cannot find ride review tag",
+          });
+        }
+
+        const insertedReview = await db.transaction(async (tx) => {
+          const [newReview] = await tx
+            .insert(appIssues)
+            .values({
+              comments: formattedComments,
+              created_by: ctx.session.user.id,
+            })
+            .returning();
+          if (!newReview) {
+            throw new TRPCError({
+              code: "INTERNAL_SERVER_ERROR",
+              message: "Cannot insert a ride review",
+            });
+          }
+
+          const [updatedBooking] = await tx
+            .update(bookings)
+            .set({
+              completedReview: true,
+            })
+            .where(eq(bookings.id, booking.id))
+            .returning();
+          if (!updatedBooking) {
+            throw new TRPCError({
+              code: "INTERNAL_SERVER_ERROR",
+              message: "Cannot mark booking as completed review",
+            });
+          }
+
+          const [insertedRelation] = await tx
+            .insert(appIssuesHasTags)
+            .values({
+              issueId: newReview.id,
+              tagId: rideReviewTag.id,
+            })
+            .returning();
+          if (!insertedRelation) {
+            throw new TRPCError({
+              code: "INTERNAL_SERVER_ERROR",
+              message: "Could not add Ride Review tag to review",
+            });
+          }
+
+          return newReview;
+        });
+        return insertedReview;
+      } catch (error) {
+        if (error instanceof TRPCError) {
+          throw error;
+        }
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to create ride review record",
+          cause: error,
         });
       }
     }),

@@ -267,7 +267,7 @@ const CreditCardPayment = ({
     }
 
     showNotifications.success(
-      "Successfully received payment information. You will be charged when the trip is accepted",
+      "Successfully received payment information. You will be charged when the trip is completed",
     );
     onPaymentSuccess();
     setIsLoading(false);

@@ -25,11 +25,14 @@ import {
   useRef,
   useState,
 } from "react";
-import { dbTimeToPrettyString } from "~/lib/helpers";
+import {
+  dbTimeToPrettyString,
+  isWithin24Hours,
+  isWithin30Minutes,
+} from "~/lib/helpers";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import type { RouterOutputs } from "~/server/api/root";
 import { api } from "~/trpc/react";
-import { BookingStatus } from "~/types/types";
 import AlertPopup from "../common/alert/alert";
 import BookingContents from "../common/bookingContents/booking-contents";
 import RequestAdjustmentModal from "./request-adjustment-modal";
@@ -45,6 +48,7 @@ const BookingDetails = ({
   isLoading,
   setIsLoading,
   isLoadingRef,
+  onAccept,
 }: {
   modalOpened: boolean;
   closeModal: () => void;
@@ -53,6 +57,7 @@ const BookingDetails = ({
   isLoading: boolean;
   setIsLoading: Dispatch<SetStateAction<boolean>>;
   isLoadingRef: RefObject<boolean>;
+  onAccept?: () => void;
 }) => {
   const [
     requestAdjustmentModalOpened,
@@ -67,7 +72,11 @@ const BookingDetails = ({
       setIsLoading(false);
       isLoadingRef.current = false;
       void utils.bookings.get.invalidate();
+      void utils.bookings.getPendingTripCount.invalidate();
       closeModal();
+      if (onAccept) {
+        onAccept();
+      }
     },
     onError: (error) => {
       showNotifications.error(error.message);
@@ -152,7 +161,13 @@ const BookingDetails = ({
   );
 };
 
-export default function DriverNotificationBar() {
+export default function DriverNotificationBar({
+  onAccept,
+  onNewTrip,
+}: {
+  onAccept?: () => void;
+  onNewTrip?: () => void;
+}) {
   const [events, setEvents] = useState<notificationEvent[]>([]);
   const [bookingData, setBookingData] = useState<bookingData>();
   const [
@@ -182,8 +197,12 @@ export default function DriverNotificationBar() {
       setIsLoading(false);
       isLoadingRef.current = false;
       void utils.bookings.get.invalidate();
+      void utils.bookings.getPendingTripCount.invalidate();
       closeBookingDetailsModal();
       closeAlertModal();
+      if (onAccept) {
+        onAccept();
+      }
     },
     onError: (error) => {
       showNotifications.error(error.message);
@@ -259,15 +278,45 @@ export default function DriverNotificationBar() {
         </>
       );
       setNotificationBody(body);
+      if (onNewTrip) {
+        onNewTrip();
+      }
+      void utils.bookings.getPendingTripCount.invalidate();
     }
-  }, [getBookingQuery.isLoading, getBookingQuery.data]);
+  }, [
+    getBookingQuery.isLoading,
+    getBookingQuery.data,
+    utils.bookings.getPendingTripCount.invalidate,
+    onNewTrip,
+  ]);
 
   useEffect(() => {
+    let notificationColor = "gray";
+    let notificationUrgency = "Unknown";
+
+    if (bookingData) {
+      const within30Mins = isWithin30Minutes(bookingData.pickupTime);
+      const within24Hrs = isWithin24Hours(bookingData.pickupTime);
+      if (!within24Hrs) {
+        //later than a day
+        notificationColor = "blue";
+        notificationUrgency = "Distant";
+      } else if (!within30Mins) {
+        //within a day
+        notificationColor = "yellow";
+        notificationUrgency = "Upcoming";
+      } else {
+        // < 30 minutes from now
+        notificationColor = "red";
+        notificationUrgency = "Now";
+      }
+    }
+
     if (notificationBody) {
       notifications.show({
         title: (
           <Group justify="space-between">
-            <Text>New Booking!</Text>
+            <Text>New Booking! (Urgency: {notificationUrgency})</Text>
             {bookingData && (
               <ActionIcon
                 aria-label="Call user"
@@ -328,6 +377,7 @@ export default function DriverNotificationBar() {
         ),
         position: "bottom-center",
         autoClose: 30000, //30 seconds
+        color: notificationColor,
       });
     }
   }, [
@@ -365,6 +415,7 @@ export default function DriverNotificationBar() {
         isLoading={isLoading}
         isLoadingRef={isLoadingRef}
         modalOpened={bookingDetailsModalOpened}
+        onAccept={onAccept}
         openModal={openBookingDetailsModal}
         setIsLoading={setIsLoading}
       />

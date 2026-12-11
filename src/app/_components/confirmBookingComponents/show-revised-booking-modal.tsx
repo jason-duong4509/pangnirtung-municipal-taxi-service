@@ -18,12 +18,17 @@ import { useForm } from "@mantine/form";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import { useRouter } from "next/navigation";
 import { type JSX, useEffect, useState } from "react";
-import { formatString } from "~/lib/helpers";
+import { dbTimeToPrettyString, formatString } from "~/lib/helpers";
 import { checkBookingTypeAndPaymentMethod } from "~/lib/input-checkers";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import type { RouterOutputs } from "~/server/api/root";
 import { api } from "~/trpc/react";
-import { PaymentMethods } from "~/types/types";
+import {
+  BOOKING_COSTS,
+  BookingColumns,
+  BookingValueTypes,
+  PaymentMethods,
+} from "~/types/types";
 import AlertPopup from "../common/alert/alert";
 import BookingContents from "../common/bookingContents/booking-contents";
 import PaymentModal from "../common/payment/payment";
@@ -31,15 +36,19 @@ import TripLoading from "../common/trips/trip-loading";
 import LogOutModal from "../logout/logout";
 
 type bookingsData = RouterOutputs["bookings"]["getOne"];
+type bookingAdjustmentLog =
+  RouterOutputs["bookings"]["getConfirmationBooking"][0]["booking_adjustment_log"];
 
 const GetPaymentDetailsModal = ({
   bookingDetails,
   modalOpened,
   closeModal,
+  redirectUrl,
 }: {
   bookingDetails: bookingsData;
   modalOpened: boolean;
   closeModal: () => void;
+  redirectUrl: string;
 }) => {
   const [
     paymentModalOpened,
@@ -57,7 +66,7 @@ const GetPaymentDetailsModal = ({
       setIsLoading(false);
       closeModal();
       await utils.bookings.getAdjustmentRequestedBooking.refetch();
-      router.replace("/");
+      router.replace(redirectUrl);
     },
     onError: (error) => {
       showNotifications.error(error.message);
@@ -183,8 +192,12 @@ const GetPaymentDetailsModal = ({
 
 const ComponentContents = ({
   bookingDetails,
+  redirectUrl,
+  bookingAdjustments,
 }: {
   bookingDetails: bookingsData | undefined;
+  redirectUrl: string;
+  bookingAdjustments: BookingColumns[];
 }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [alertBodyComponent, setAlertBodyComponent] = useState<JSX.Element>(
@@ -200,7 +213,6 @@ const ComponentContents = ({
     { open: openGetPaymentDetailsModal, close: closeGetPaymentDetailsModal },
   ] = useDisclosure(false);
   const utils = api.useUtils();
-  const moveLogoutButton = useMediaQuery("(max-width: 750px)");
   const shrinkText = useMediaQuery("(max-width: 500px)");
   const [
     logoutModalOpened,
@@ -213,7 +225,7 @@ const ComponentContents = ({
       setIsLoading(false);
       closeAlertModal();
       await utils.bookings.getAdjustmentRequestedBooking.refetch();
-      router.replace("/");
+      router.replace(redirectUrl);
     },
     onError: (error) => {
       showNotifications.error(error.message);
@@ -250,39 +262,23 @@ const ComponentContents = ({
           bookingDetails={bookingDetails}
           closeModal={closeGetPaymentDetailsModal}
           modalOpened={getPaymentDetailsModalOpened}
+          redirectUrl={redirectUrl}
         />
       )}
       <Stack gap={"lg"} h={"100%"}>
         <header>
           <Group justify="space-between">
             <Title order={4}>Confirm Booking</Title>
-            {moveLogoutButton && (
-              <Button
-                c={"black"}
-                color={"buttonColor"}
-                onClick={openLogoutModal}
-                radius={"lg"}
-                size="xs"
-                type="button"
-              >
-                Log out
-              </Button>
-            )}
-            {!moveLogoutButton && (
-              <Button
-                c={"black"}
-                color={"customWhite"}
-                onClick={openLogoutModal}
-                pos={"absolute"}
-                radius={"lg"}
-                right={"5%"}
-                size="xs"
-                top={"5%"}
-                type="button"
-              >
-                Log out
-              </Button>
-            )}
+            <Button
+              c={"black"}
+              color={"buttonColor"}
+              onClick={openLogoutModal}
+              radius={"lg"}
+              size="xs"
+              type="button"
+            >
+              Log out
+            </Button>
           </Group>
         </header>
         {!bookingDetails && <TripLoading />}
@@ -295,12 +291,36 @@ const ComponentContents = ({
                 changes
               </Text>
               <Divider label="New Changes" labelPosition="center" my="xs" />
+              {bookingAdjustments.includes(BookingColumns.BOOKING_TYPE) && (
+                <Group>
+                  <Text flex={1}>New Booking Type:</Text>
+                  <TextInput
+                    flex={1}
+                    readOnly
+                    value={formatString(bookingDetails.bookingType)}
+                  />
+                </Group>
+              )}
+              {bookingAdjustments.includes(BookingColumns.PICK_UP_TIME) && (
+                <Group>
+                  <Text flex={1}>New Pick-up Time:</Text>
+                  <TextInput
+                    flex={1}
+                    readOnly
+                    value={dbTimeToPrettyString(bookingDetails.pickupTime)}
+                  />
+                </Group>
+              )}
               <Group>
-                <Text flex={1}>New Booking Type:</Text>
+                <Text flex={1}>New Trip Price:</Text>
                 <TextInput
                   flex={1}
                   readOnly
-                  value={formatString(bookingDetails.bookingType)}
+                  value={
+                    bookingDetails.bookingType === BookingValueTypes.IN_TOWN
+                      ? `$${BOOKING_COSTS[BookingValueTypes.IN_TOWN]} (from $${BOOKING_COSTS[BookingValueTypes.OUT_OF_TOWN]})`
+                      : `$${BOOKING_COSTS[BookingValueTypes.OUT_OF_TOWN]} (from $${BOOKING_COSTS[BookingValueTypes.IN_TOWN]})`
+                  }
                 />
               </Group>
               <Divider
@@ -371,15 +391,20 @@ const ComponentContents = ({
 
 export default function ShowRevisedBookingModal({
   bookingIdString,
+  redirectUrl,
 }: {
   bookingIdString: string;
+  redirectUrl: string;
 }) {
   const router = useRouter();
+  const [bookingAdjustmentRows, setBookingAdjustmentRows] = useState<
+    BookingColumns[]
+  >([]);
   const [bookingDetails, setBookingDetails] = useState<
     bookingsData | undefined
   >(undefined);
-  const deviceIsShort = useMediaQuery("(max-height: 550px)");
-  const deviceIsTall = useMediaQuery("(max-height: 1400px)"); //height dependent on the minimum screen height needed to show the entire UI without vertical scrolling
+  const deviceIsShort = useMediaQuery("(max-height: 700px)");
+  const deviceIsTall = useMediaQuery("(max-height: 1500px)"); //height dependent on the minimum screen height needed to show the entire UI without vertical scrolling
 
   const bookingId = Number(bookingIdString);
   const notANumber = Number.isNaN(bookingId);
@@ -410,7 +435,13 @@ export default function ShowRevisedBookingModal({
 
   useEffect(() => {
     if (!getBookingQuery.isFetching && getBookingQuery.data) {
-      setBookingDetails(getBookingQuery.data);
+      setBookingDetails(getBookingQuery.data[0]?.bookings);
+
+      let list = [] as BookingColumns[];
+      for (const row of getBookingQuery.data) {
+        list = [...list, row.booking_adjustment_log.changedField];
+      }
+      setBookingAdjustmentRows(() => list);
     }
   }, [getBookingQuery.isFetching, getBookingQuery.data]);
 
@@ -426,10 +457,20 @@ export default function ShowRevisedBookingModal({
     >
       {deviceIsShort && (
         <ScrollArea.Autosize mah={"100%"}>
-          <ComponentContents bookingDetails={bookingDetails} />
+          <ComponentContents
+            bookingAdjustments={bookingAdjustmentRows}
+            bookingDetails={bookingDetails}
+            redirectUrl={redirectUrl}
+          />
         </ScrollArea.Autosize>
       )}
-      {!deviceIsShort && <ComponentContents bookingDetails={bookingDetails} />}
+      {!deviceIsShort && (
+        <ComponentContents
+          bookingAdjustments={bookingAdjustmentRows}
+          bookingDetails={bookingDetails}
+          redirectUrl={redirectUrl}
+        />
+      )}
     </Paper>
   );
 }

@@ -5,7 +5,10 @@ import {
   Checkbox,
   CloseButton,
   Drawer,
+  Flex,
   Group,
+  Indicator,
+  Input,
   Modal,
   Pagination,
   Paper,
@@ -15,10 +18,13 @@ import {
   Table,
   Text,
   Title,
+  Tooltip,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import {
+  CalendarIcon,
+  CarIcon,
   CheckSquareIcon,
   ListChecksIcon,
   SelectionIcon,
@@ -43,6 +49,7 @@ import AsideButton from "../_components/common/appShell/aside-button";
 import NavbarHeader from "../_components/common/appShell/navbar-header";
 import NavbarOption from "../_components/common/appShell/navbar-option";
 import BookingContents from "../_components/common/bookingContents/booking-contents";
+import BookingsDrawer from "../_components/common/bookingDrawer/booking-drawer";
 import BookingFormFull from "../_components/common/bookingFormFull/booking-form-full";
 import InstallPwaPrompt from "../_components/common/installPwaPrompt/install-pwa-prompt";
 import LoadingScreen from "../_components/common/loadingScreen/loading-screen";
@@ -80,10 +87,13 @@ export default function DriverPage() {
   const [isSelecting, setIsSelecting] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
   const [onModalSubmit, setOnModalSubmit] = useState<() => void>(() => {});
+  const shortenHeaderText = useMediaQuery("(max-width: 980px)");
+  const makeHeaderBtnsCompact = useMediaQuery("(max-width: 680px)");
+  const hideLogo = useMediaQuery("(max-width: 450px)");
+  const furtherShortenHeaderText = useMediaQuery("(max-width: 450px)");
   const isTablet = useMediaQuery("(max-width: 750px)");
   const isMobile = useMediaQuery("(max-width: 620px)");
   const isPhone = useMediaQuery("(max-width: 550px)");
-  const shortenTripReason = useMediaQuery("(max-width: 850px)");
   const [alertTitleText, setAlertTitleText] = useState("Confirm Action");
   const [alertBodyComponent, setAlertBodyComponent] = useState(
     <Text>Are you sure?</Text>,
@@ -120,6 +130,12 @@ export default function DriverPage() {
   const [page, setPage] = useState(1);
   const [numberOfRows, setNumberOfRows] = useState(0);
   const [pageSize, setPageSize] = useState(0);
+  const [newPendingTripCount, setNewPendingTripCount] = useState(0);
+  const [
+    bookingDrawerOpened,
+    { open: openBookingDrawer, close: closeBookingDrawer },
+  ] = useDisclosure(false);
+  const utils = api.useUtils();
 
   useEffect(() => {
     if (session && session.user.role === UserRoles.DRIVER && showLoadingUI) {
@@ -193,6 +209,7 @@ export default function DriverPage() {
       showNotifications.success("Accepted successfully");
       setIsMutating(false);
       getBookingsQuery.refetch();
+      void utils.bookings.getPendingTripCount.invalidate();
       closeDrawer();
       closeAlertModal();
       setIsSelecting(false);
@@ -208,7 +225,11 @@ export default function DriverPage() {
 
   const completeBookingMutation = api.bookings.complete.useMutation({
     onSuccess: (data) => {
-      showNotifications.success("Completed successfully");
+      if (data.warning) {
+        showNotifications.warning(data.warning);
+      } else {
+        showNotifications.success("Completed successfully");
+      }
       setIsMutating(false);
       getBookingsQuery.refetch();
       closeDrawer();
@@ -250,6 +271,15 @@ export default function DriverPage() {
       setIsMutating(false);
       isMutatingRef.current = false;
     },
+  });
+
+  const getPendingTripCountQuery = api.bookings.getPendingTripCount.useQuery(
+    undefined,
+    { enabled: session?.user.role === UserRoles.DRIVER },
+  );
+
+  const getNextTripQuery = api.bookings.getNextTrip.useQuery(undefined, {
+    enabled: session?.user.role === UserRoles.DRIVER,
   });
 
   useEffect(() => {
@@ -327,30 +357,71 @@ export default function DriverPage() {
               />
             </Table.Td>
           )}
-          <Table.Td>{dbTimeToPrettyString(booking.pickupTime)}</Table.Td>
           <Table.Td>
-            {booking.pickupAddr.length > 15
-              ? `${booking.pickupAddr.slice(0, 12)}...`
-              : booking.pickupAddr}
+            <Tooltip
+              label={dbTimeToPrettyString(booking.pickupTime)}
+              transitionProps={{ duration: 0 }}
+            >
+              <Text lineClamp={3} size={"sm"}>
+                {dbTimeToPrettyString(booking.pickupTime)}
+              </Text>
+            </Tooltip>
           </Table.Td>
           <Table.Td>
-            {booking.destAddr.length > 15
-              ? `${booking.destAddr.slice(0, 12)}...`
-              : booking.destAddr}
+            <Tooltip label={booking.name} transitionProps={{ duration: 0 }}>
+              <Text lineClamp={3} size={"sm"}>
+                {booking.name}
+              </Text>
+            </Tooltip>
           </Table.Td>
           {!isPhone && (
-            <Table.Td>{formatString(booking.paymentMethod)}</Table.Td>
+            <Table.Td>
+              <Tooltip
+                label={booking.pickupAddr}
+                transitionProps={{ duration: 0 }}
+              >
+                <Text lineClamp={3} size={"sm"}>
+                  {booking.pickupAddr}
+                </Text>
+              </Tooltip>
+            </Table.Td>
+          )}
+          <Table.Td>
+            <Tooltip label={booking.destAddr} transitionProps={{ duration: 0 }}>
+              <Text lineClamp={3} size={"sm"}>
+                {booking.destAddr}
+              </Text>
+            </Tooltip>
+          </Table.Td>
+          {!isPhone && (
+            <Table.Td>
+              <Tooltip
+                label={formatString(booking.paymentMethod)}
+                transitionProps={{ duration: 0 }}
+              >
+                <Text lineClamp={3} size={"sm"}>
+                  {formatString(booking.paymentMethod)}
+                </Text>
+              </Tooltip>
+            </Table.Td>
           )}
           {!isMobile && (
-            <Table.Td>{booking.requestVerification ? "Yes" : "No"}</Table.Td>
-          )}
-          {!isTablet && (
             <Table.Td>
-              {shortenTripReason && booking.tripReason.length > 15
-                ? `${booking.tripReason.slice(0, 12)}...`
-                : booking.tripReason.length > 30
-                  ? `${booking.tripReason.slice(0, 27)}...`
-                  : booking.tripReason}
+              <Tooltip
+                label={booking.requestVerification ? "Yes" : "No"}
+                transitionProps={{ duration: 0 }}
+              >
+                <Text lineClamp={3} size={"sm"}>
+                  {booking.requestVerification ? "Yes" : "No"}
+                </Text>
+              </Tooltip>
+            </Table.Td>
+          )}
+          {!isMobile && (
+            <Table.Td>
+              <Text lineClamp={3} size={"sm"}>
+                {booking.tripReason}
+              </Text>
             </Table.Td>
           )}
         </Table.Tr>
@@ -372,7 +443,10 @@ export default function DriverPage() {
   return (
     <>
       <aside>
-        <DriverNotificationBar />
+        <DriverNotificationBar
+          onAccept={() => setNewPendingTripCount((v) => v - 1)}
+          onNewTrip={() => setNewPendingTripCount((v) => v + 1)}
+        />
         <RequestAdjustmentModal
           bookingId={form.getValues().id}
           closeModal={() => {
@@ -455,11 +529,7 @@ export default function DriverPage() {
                     onClick={() => {
                       openAlertModal();
                       setAlertTitleText("Cancel trip");
-                      setAlertBodyComponent(
-                        <Text>
-                          A refund will be issued to the user. Are you sure?
-                        </Text>,
-                      );
+                      setAlertBodyComponent(<Text>Are you sure?</Text>);
                       setOnModalSubmit(() => () => {
                         if (isMutatingRef.current) {
                           return;
@@ -636,9 +706,7 @@ export default function DriverPage() {
                     setAlertTitleText("Cancel trips");
                     setAlertBodyComponent(
                       <Text>
-                        All selected trips will be cancelled
-                        {viewAcceptedTrips ? " and refunds will be issued" : ""}
-                        . Are you sure?
+                        All selected trips will be cancelled. Are you sure?
                       </Text>,
                     );
                     setOnModalSubmit(() => () => {
@@ -657,11 +725,96 @@ export default function DriverPage() {
             </>
           }
           expandAside={expandAside}
-          headerText={
-            isMobile
-              ? `${viewAcceptedTrips ? "Accepted Trips" : "Pending Trips"}`
-              : `Municipal Taxi Service ${viewAcceptedTrips ? "- Accepted Trips" : "- Pending Trips"}`
+          headerComponents={
+            <Group flex={1} justify="flex-end">
+              <BookingsDrawer
+                closeDrawer={closeBookingDrawer}
+                drawerContents={
+                  getNextTripQuery.data === null
+                    ? undefined
+                    : getNextTripQuery.data
+                }
+                drawerOpened={bookingDrawerOpened}
+              />
+              <Button
+                c={"black"}
+                color="buttonColor"
+                onClick={() => {
+                  if (getNextTripQuery.data) {
+                    openBookingDrawer();
+                  }
+                }}
+                p={0}
+                px={"xs"}
+                variant="outline"
+              >
+                {!makeHeaderBtnsCompact &&
+                  `Next Trip: ${getNextTripQuery.data === null ? "None" : getNextTripQuery.data === undefined ? "Fetching..." : dbTimeToPrettyString(getNextTripQuery.data.pickupTime)}`}
+                {makeHeaderBtnsCompact && (
+                  <Flex align="center" direction={"column"} justify="center">
+                    <Flex align="center" direction={"row"} justify="center">
+                      <CalendarIcon size={20} />
+                      <Input.Label style={{ fontSize: "12px" }}>
+                        Next
+                      </Input.Label>
+                    </Flex>
+                    <Input.Description style={{ fontSize: "11px" }}>
+                      {getNextTripQuery.data === null
+                        ? "None"
+                        : getNextTripQuery.data === undefined
+                          ? "Fetching..."
+                          : dbTimeToPrettyString(
+                              getNextTripQuery.data.pickupTime,
+                            ).split("at ")[1]}
+                    </Input.Description>
+                  </Flex>
+                )}
+              </Button>
+              <Indicator
+                disabled={newPendingTripCount === 0}
+                inline
+                label={`${newPendingTripCount}`}
+                size={16}
+              >
+                <Button
+                  c={"black"}
+                  color="buttonColor"
+                  onClick={() => {
+                    setViewAcceptedTrips(false);
+                    setViewPendingTrips(true);
+                    setSelectedRows([]);
+                    setNewPendingTripCount(0);
+                  }}
+                  p={0}
+                  px={"xs"}
+                  variant="outline"
+                >
+                  {!makeHeaderBtnsCompact &&
+                    (getPendingTripCountQuery.data
+                      ? `${getPendingTripCountQuery.data > 999 ? "999+" : getPendingTripCountQuery.data} Pending Trips`
+                      : "Loading Trip Count...")}
+                  {makeHeaderBtnsCompact && (
+                    <Stack align="center" gap={0} justify="center">
+                      <CarIcon size={20} />
+                      <Input.Description style={{ fontSize: "11px" }}>
+                        {getPendingTripCountQuery.data
+                          ? `${getPendingTripCountQuery.data > 999 ? "999+" : getPendingTripCountQuery.data}`
+                          : "Loading Trip Count..."}
+                      </Input.Description>
+                    </Stack>
+                  )}
+                </Button>
+              </Indicator>
+            </Group>
           }
+          headerText={
+            furtherShortenHeaderText
+              ? `${viewAcceptedTrips ? "Accepted" : "Pending"}`
+              : shortenHeaderText
+                ? `${viewAcceptedTrips ? "Accepted Trips" : "Pending Trips"}`
+                : `Municipal Taxi Service ${viewAcceptedTrips ? "- Accepted Trips" : "- Pending Trips"}`
+          }
+          hideLogo={hideLogo}
           mainComponent={
             <Paper bg={"primaryColor"} h={"80%"} p={"sm"} radius="lg" w={"90%"}>
               <Stack gap={0} h={"100%"}>
@@ -669,18 +822,102 @@ export default function DriverPage() {
                   minWidth={0}
                   style={{ flex: 1, minHeight: 0 }}
                 >
-                  <Table highlightOnHover stickyHeader>
+                  <Table
+                    highlightOnHover
+                    layout="fixed"
+                    stickyHeader
+                    style={{ width: "100%" }}
+                  >
                     <Table.Thead>
                       <Table.Tr>
-                        {isSelecting && <Table.Th>Select?</Table.Th>}
-                        <Table.Th>Pick-up Time</Table.Th>
-                        <Table.Th>Pick-up Address</Table.Th>
-                        <Table.Th>Destination</Table.Th>
-                        {!isPhone && <Table.Th>Payment Method</Table.Th>}
-                        {!isMobile && (
-                          <Table.Th>Requested Verification?</Table.Th>
+                        {isSelecting && (
+                          <Table.Th
+                            style={{
+                              width: isPhone
+                                ? "10%"
+                                : isMobile
+                                  ? "10%"
+                                  : isTablet
+                                    ? "6%"
+                                    : "6%",
+                            }}
+                          ></Table.Th>
                         )}
-                        {!isTablet && <Table.Th>Reason for Trip</Table.Th>}
+                        <Table.Th
+                          style={{
+                            width: isPhone
+                              ? "30%"
+                              : isMobile
+                                ? "20%"
+                                : isTablet
+                                  ? "17%"
+                                  : "14%",
+                          }}
+                        >
+                          Pick-up Time
+                        </Table.Th>
+                        <Table.Th
+                          style={{
+                            width: isPhone
+                              ? "25%"
+                              : isMobile
+                                ? "18%"
+                                : isTablet
+                                  ? "12%"
+                                  : "14%",
+                          }}
+                        >
+                          Name
+                        </Table.Th>
+                        {!isPhone && (
+                          <Table.Th
+                            style={{
+                              width: isMobile
+                                ? "20%"
+                                : isTablet
+                                  ? "17%"
+                                  : "14%",
+                            }}
+                          >
+                            Pick-up Address
+                          </Table.Th>
+                        )}
+                        <Table.Th
+                          style={{
+                            width: isPhone
+                              ? "35%"
+                              : isMobile
+                                ? "22%"
+                                : isTablet
+                                  ? "19%"
+                                  : "14%",
+                          }}
+                        >
+                          Destination
+                        </Table.Th>
+                        {!isPhone && (
+                          <Table.Th
+                            style={{
+                              width: isMobile
+                                ? "20%"
+                                : isTablet
+                                  ? "15%"
+                                  : "14%",
+                            }}
+                          >
+                            Payment Method
+                          </Table.Th>
+                        )}
+                        {!isMobile && (
+                          <Table.Th style={{ width: isTablet ? "20%" : "14%" }}>
+                            Requested Verification?
+                          </Table.Th>
+                        )}
+                        {!isTablet && (
+                          <Table.Th style={{ width: "16%" }}>
+                            Reason for Trip
+                          </Table.Th>
+                        )}
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
@@ -728,6 +965,7 @@ export default function DriverPage() {
                     setViewAcceptedTrips(false);
                     setViewPendingTrips(true);
                     setSelectedRows([]);
+                    setNewPendingTripCount(0);
                   }}
                   text={"Pending Trips"}
                 />
