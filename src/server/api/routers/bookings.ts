@@ -36,6 +36,7 @@ import {
 } from "~/lib/input-checkers";
 import { db } from "~/server/db";
 import {
+  bookingAdjustmentLog,
   bookings,
   enabledPushNotifications,
   profile,
@@ -51,6 +52,7 @@ import { IANA_TIME_ZONE } from "~/types/constants";
 import {
   AddressFieldType,
   BOOKING_COSTS,
+  BookingColumns,
   BookingStatus,
   BookingValueTypes,
   PaymentMethods,
@@ -187,7 +189,7 @@ export const bookingsRouter = createTRPCRouter({
       }
 
       try {
-        const [result] = await db
+        const result = await db
           .select()
           .from(bookings)
           .where(
@@ -197,9 +199,13 @@ export const bookingsRouter = createTRPCRouter({
               eq(bookings.requiresAdjustment, true),
               eq(bookings.status, BookingStatus.PENDING),
             ),
+          )
+          .innerJoin(
+            bookingAdjustmentLog,
+            eq(bookings.id, bookingAdjustmentLog.bookingId),
           );
 
-        if (!result) {
+        if (result.length === 0) {
           throw new TRPCError({
             code: "BAD_REQUEST",
             message: "Booking does not exist",
@@ -1525,6 +1531,16 @@ export const bookingsRouter = createTRPCRouter({
                 usedRideCode: bookings.rideCode,
                 createdBy: bookings.created_by,
               });
+            if (!cancelledBookingId) {
+              throw new TRPCError({
+                code: "INTERNAL_SERVER_ERROR",
+                message: `Failed to cancel booking ID: ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
+              });
+            }
+
+            await tx
+              .delete(bookingAdjustmentLog)
+              .where(eq(bookingAdjustmentLog.bookingId, cancelledBookingId.id));
 
             if (!cancelledBookingId) {
               throw new TRPCError({
@@ -1771,6 +1787,10 @@ export const bookingsRouter = createTRPCRouter({
                 message: `Booking ID ${bookingId} was not successfully accepted. Skipped bookings: ${unfinishedBookings}`,
               });
             }
+
+            await tx
+              .delete(bookingAdjustmentLog)
+              .where(eq(bookingAdjustmentLog.bookingId, updatedBooking.id));
           });
           unfinishedBookings = unfinishedBookings.filter(
             (id) => id !== bookingId,
@@ -2008,7 +2028,8 @@ export const bookingsRouter = createTRPCRouter({
   requestBookingDetailAdjustment: protectedProcedure
     .input(
       z.object({
-        bookingType: z.string(),
+        bookingType: z.string().optional(),
+        pickupTime: z.string().optional(),
         bookingId: z.number(),
       }),
     )
@@ -2038,7 +2059,10 @@ export const bookingsRouter = createTRPCRouter({
           code: "BAD_REQUEST",
           message: "Cannot make changes to an non-pending trip",
         });
-      } else if (bookingToUpdate.bookingType === input.bookingType) {
+      } else if (
+        input.bookingType &&
+        bookingToUpdate.bookingType === input.bookingType
+      ) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "Booking already of this type",
@@ -2048,44 +2072,90 @@ export const bookingsRouter = createTRPCRouter({
           code: "BAD_REQUEST",
           message: "Already requested adjustment on this booking",
         });
+      } else if (!input.bookingType && !input.pickupTime) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "Must provide either a new booking type or a new pick-up time",
+        });
       }
 
       //--Input checking--
-      const bookingTypecheck = checkBookingType(input.bookingType);
       let bookingType = undefined as undefined | BookingValueTypes;
-      if (bookingTypecheck.isProper) {
-        bookingType = bookingTypecheck.formattedInput;
-      } else {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: bookingTypecheck.errorMessage,
-        });
+      if (input.bookingType) {
+        const bookingTypecheck = checkBookingType(input.bookingType);
+        if (bookingTypecheck.isProper) {
+          bookingType = bookingTypecheck.formattedInput;
+        } else {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: bookingTypecheck.errorMessage,
+          });
+        }
+      }
+      let pickupTime = undefined as undefined | Date;
+      if (input.pickupTime) {
+        const pickupTimeCheck = checkPickUpTime(input.pickupTime);
+        if (pickupTimeCheck.isProper) {
+          pickupTime = pickupTimeCheck.formattedInput;
+        } else {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: pickupTimeCheck.errorMessage,
+          });
+        }
       }
       //------------------
 
       try {
-        const [result] = await db
-          .update(bookings)
-          .set({
-            bookingType: bookingType,
-            requiresAdjustment: true,
-            updatedAt: new Date(),
-          })
-          .where(
-            and(
-              eq(bookings.id, input.bookingId),
-              eq(bookings.requiresAdjustment, false),
-              eq(bookings.status, BookingStatus.PENDING),
-            ),
-          )
-          .returning();
+        const result = await db.transaction(async (tx) => {
+          const [updatedBooking] = await tx
+            .update(bookings)
+            .set({
+              ...(bookingType ? { bookingType: bookingType } : {}),
+              ...(pickupTime ? { pickupTime: pickupTime } : {}),
+              requiresAdjustment: true,
+              updatedAt: new Date(),
+            })
+            .where(
+              and(
+                eq(bookings.id, input.bookingId),
+                eq(bookings.requiresAdjustment, false),
+                eq(bookings.status, BookingStatus.PENDING),
+              ),
+            )
+            .returning();
+          if (!updatedBooking) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "No bookings found to update",
+            });
+          }
 
-        if (!result) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "No bookings found to update",
-          });
-        }
+          for (const [userInput, value] of Object.entries(input)) {
+            if (userInput === "bookingId" || !value) {
+              continue;
+            }
+            const [insertedEntry] = await tx
+              .insert(bookingAdjustmentLog)
+              .values({
+                bookingId: updatedBooking.id,
+                changedField:
+                  userInput === "pickupTime"
+                    ? BookingColumns.PICK_UP_TIME
+                    : BookingColumns.BOOKING_TYPE,
+                created_by: ctx.session.user.id,
+              })
+              .returning();
+            if (!insertedEntry) {
+              throw new TRPCError({
+                code: "INTERNAL_SERVER_ERROR",
+                message: "Failed to add entry in booking adjustments log",
+              });
+            }
+          }
+          return updatedBooking;
+        });
 
         let userSubscriptionInfo = [] as {
           auth: string;

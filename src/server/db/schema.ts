@@ -11,6 +11,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import {
+  BookingColumns,
   BookingStatus,
   BookingValueTypes,
   PaymentMethods,
@@ -41,9 +42,28 @@ export const bookingTypes = pgEnum("bookingTypes", [
   BookingValueTypes.IN_TOWN,
   BookingValueTypes.OUT_OF_TOWN,
 ]);
+
+export const bookingColumns = pgEnum("bookingColumns", [
+  BookingColumns.BOOKING_TYPE,
+  BookingColumns.PICK_UP_TIME,
+]);
 //==SCHEMA ENUMS==
 
 //==TABLE SCHEMAS==
+export const bookingAdjustmentLog = pgTable("booking_adjustment_log", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  bookingId: integer("booking_id")
+    .notNull()
+    .references(() => bookings.id, { onDelete: "cascade" }),
+  changedField: bookingColumns("changed_field").notNull(),
+  created_by: text("created_by")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .$defaultFn(() => /* @__PURE__ */ new Date())
+    .notNull(),
+});
+
 export const bookings = pgTable("bookings", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   pickupTime: timestamp("pick_up_time", { withTimezone: true })
@@ -345,6 +365,20 @@ export const bookingRelations = relations(bookings, ({ one }) => ({
     references: [user.id],
   }),
 }));
+
+export const bookingAdjustmentLogRelations = relations(
+  bookingAdjustmentLog,
+  ({ one }) => ({
+    booking: one(bookings, {
+      fields: [bookingAdjustmentLog.bookingId],
+      references: [bookings.id],
+    }),
+    user: one(user, {
+      fields: [bookingAdjustmentLog.created_by],
+      references: [user.id],
+    }),
+  }),
+);
 
 export const pushNotificationsRelations = relations(
   enabledPushNotifications,

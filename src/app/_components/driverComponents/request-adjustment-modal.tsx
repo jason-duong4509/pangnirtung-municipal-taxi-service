@@ -4,6 +4,7 @@ import {
   Button,
   CloseButton,
   Flex,
+  Grid,
   Group,
   Modal,
   Select,
@@ -15,10 +16,11 @@ import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
 import { RoadHorizonIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { checkBookingType } from "~/lib/input-checkers";
+import { checkBookingType, checkPickUpTime } from "~/lib/input-checkers";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import { api } from "~/trpc/react";
 import { BookingTypes, type BookingValueTypes } from "~/types/types";
+import CustomDateTimePicker from "../bookingForm/booking-form-components/custom-date-time-picker";
 import AlertPopup from "../common/alert/alert";
 
 export default function RequestAdjustmentModal({
@@ -52,6 +54,7 @@ export default function RequestAdjustmentModal({
         closeModal();
         onSuccess();
         void utils.bookings.get.invalidate();
+        form.reset();
       },
       onError: (error) => {
         showNotifications.error(error.message);
@@ -60,14 +63,35 @@ export default function RequestAdjustmentModal({
     });
 
   const form = useForm<{
-    newBookingType: BookingValueTypes;
+    newBookingType: BookingValueTypes | null;
+    newPickupTime: string | null;
   }>({
     mode: "uncontrolled",
+
+    initialValues: {
+      newPickupTime: null as string | null,
+      newBookingType: null as BookingValueTypes | null,
+    },
 
     //Frontend field checks
     validate: {
       newBookingType: (value) => {
+        if (value === null) {
+          return null;
+        }
         const result = checkBookingType(value);
+
+        if (result.isProper) {
+          return null;
+        } else {
+          return result.errorMessage;
+        }
+      },
+      newPickupTime: (value) => {
+        if (value === null) {
+          return null;
+        }
+        const result = checkPickUpTime(value);
 
         if (result.isProper) {
           return null;
@@ -85,7 +109,8 @@ export default function RequestAdjustmentModal({
     setIsLoading(true);
 
     requestAdjustmentMutation.mutate({
-      bookingType: values.newBookingType,
+      bookingType: values.newBookingType ?? undefined,
+      pickupTime: values.newPickupTime ?? undefined,
       bookingId: bookingId,
     });
   };
@@ -104,7 +129,10 @@ export default function RequestAdjustmentModal({
       />
       <Modal
         centered
-        onClose={closeModal}
+        onClose={() => {
+          closeModal();
+          form.reset();
+        }}
         opened={modalOpened}
         radius={"lg"}
         size={"lg"}
@@ -143,6 +171,17 @@ export default function RequestAdjustmentModal({
                   readOnly={isLoading}
                 />
               </Flex>
+              <Grid>
+                <Grid.Col span={6}>
+                  <Text>Pick-up Time</Text>
+                </Grid.Col>
+                <Grid.Col span={6}>
+                  <CustomDateTimePicker
+                    form={form}
+                    formField={"newPickupTime"}
+                  />
+                </Grid.Col>
+              </Grid>
             </Stack>
           </main>
           <footer>
@@ -159,8 +198,17 @@ export default function RequestAdjustmentModal({
                 Back
               </Button>
               <Button
-                c={"black"}
+                c={
+                  form.getValues().newBookingType === null &&
+                  form.getValues().newPickupTime === null
+                    ? undefined
+                    : "black"
+                }
                 color="buttonColor"
+                disabled={
+                  form.getValues().newBookingType === null &&
+                  form.getValues().newPickupTime === null
+                }
                 onClick={openAlertModal}
                 p={0}
                 size="compact-sm"

@@ -461,6 +461,12 @@ export const reportAppRouter = createTRPCRouter({
             code: "BAD_REQUEST",
             message: "This booking already has a review completed",
           });
+        } else if (booking.requiresAdjustment) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message:
+              "Cannot leave a review for a booking that requires an adjustment",
+          });
         }
 
         const [rideReviewTag] = await db

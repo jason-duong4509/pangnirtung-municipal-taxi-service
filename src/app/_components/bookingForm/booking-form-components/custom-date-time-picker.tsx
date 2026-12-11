@@ -306,6 +306,19 @@ export default function CustomDateTimePicker({
               onClick={() => setPopoverOpened((o) => !o)}
               placeholder="Select Pick-up Time"
               readOnly
+              rightSection={
+                <CloseButton
+                  aria-label="Clear input"
+                  onClick={() => {
+                    form.setValues({ [formField]: null });
+                    setInputComponentValue("");
+                  }}
+                  style={{
+                    display: form.getValues()[formField] ? undefined : "none",
+                  }}
+                />
+              }
+              rightSectionPointerEvents="all"
               value={pickupTimeIsNow ? "Pick-up ASAP" : inputComponentValue}
               w={"100%"}
             />

@@ -5,6 +5,11 @@ export enum BookingStatus {
   COMPLETED = "completed",
 }
 
+export enum BookingColumns {
+  PICK_UP_TIME = "pick_up_time",
+  BOOKING_TYPE = "booking_type",
+}
+
 export enum AddressFieldType {
   DESTINATION = "destination",
   PICKUP = "pick_up",

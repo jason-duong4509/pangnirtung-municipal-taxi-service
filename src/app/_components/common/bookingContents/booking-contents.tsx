@@ -243,35 +243,39 @@ export default function BookingContents({
 
       <Divider label="Miscellaneous" labelPosition="left" mt="xs" size={"md"} />
       <section>
-        <RideReviewModal
-          bookingId={bookingData.id}
-          closeModal={closeRideReviewModal}
-          completedReview={bookingData.completedReview}
-          modalOpened={rideReviewModalOpened}
-        />
-        <Flex direction={"row"} justify="space-between">
-          <TextInput
-            label="Ride Review Completed"
-            readOnly
-            value={bookingData.completedReview ? "Yes" : "No"}
-            variant="unstyled"
-          />
-          {session?.user.role === UserRoles.MEMBER &&
-            !bookingData.completedReview && (
-              <Stack justify="flex-end">
-                <Button
-                  c={"black"}
-                  color="buttonColor"
-                  onClick={() => openRideReviewModal()}
-                  size="compact-sm"
-                  type="button"
-                  variant="filled"
-                >
-                  Add a Review
-                </Button>
-              </Stack>
-            )}
-        </Flex>
+        {!bookingData.requiresAdjustment && (
+          <>
+            <RideReviewModal
+              bookingId={bookingData.id}
+              closeModal={closeRideReviewModal}
+              completedReview={bookingData.completedReview}
+              modalOpened={rideReviewModalOpened}
+            />
+            <Flex direction={"row"} justify="space-between">
+              <TextInput
+                label="Ride Review Completed"
+                readOnly
+                value={bookingData.completedReview ? "Yes" : "No"}
+                variant="unstyled"
+              />
+              {session?.user.role === UserRoles.MEMBER &&
+                !bookingData.completedReview && (
+                  <Stack justify="flex-end">
+                    <Button
+                      c={"black"}
+                      color="buttonColor"
+                      onClick={() => openRideReviewModal()}
+                      size="compact-sm"
+                      type="button"
+                      variant="filled"
+                    >
+                      Add a Review
+                    </Button>
+                  </Stack>
+                )}
+            </Flex>
+          </>
+        )}
         <TextInput
           label="Created At"
           readOnly
