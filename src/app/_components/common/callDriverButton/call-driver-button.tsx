@@ -37,7 +37,9 @@ export default function CallDriverButton({
         isLoading={false}
         modalOpened={alertModalOpened}
         onConfirm={() => {
-          if (getDriverPhoneQuery.data && getDriverPhoneQuery.data[0]) {
+          if (session?.user.role !== UserRoles.MEMBER) {
+            showNotifications.error("Only members are allowed to call drivers");
+          } else if (getDriverPhoneQuery.data && getDriverPhoneQuery.data[0]) {
             window.location.href = `tel:${getDriverPhoneQuery.data[0].phoneNumber}`;
             closeAlertModal();
           } else {

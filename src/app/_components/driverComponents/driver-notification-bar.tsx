@@ -184,6 +184,7 @@ export default function DriverNotificationBar({
   const [alertOnClose, setAlertOnClose] = useState<() => void>(() =>
     closeAlertModal(),
   );
+  const [newBooking, setNewBooking] = useState(false);
   const utils = api.useUtils();
 
   const getBookingQuery = api.bookings.getOne.useQuery(
@@ -245,6 +246,7 @@ export default function DriverNotificationBar({
   useEffect(() => {
     if (!getBookingQuery.isLoading && getBookingQuery.data) {
       setBookingData(getBookingQuery.data);
+      setNewBooking(true);
       notifications.clean();
       const body = (
         <>
@@ -278,16 +280,12 @@ export default function DriverNotificationBar({
         </>
       );
       setNotificationBody(body);
-      if (onNewTrip) {
-        onNewTrip();
-      }
       void utils.bookings.getPendingTripCount.invalidate();
     }
   }, [
     getBookingQuery.isLoading,
     getBookingQuery.data,
     utils.bookings.getPendingTripCount.invalidate,
-    onNewTrip,
   ]);
 
   useEffect(() => {
@@ -387,6 +385,13 @@ export default function DriverNotificationBar({
     closeAlertModal,
     bookingData,
   ]);
+
+  useEffect(() => {
+    if (newBooking && onNewTrip) {
+      setNewBooking(false);
+      onNewTrip();
+    }
+  }, [onNewTrip, newBooking]);
 
   return (
     <>

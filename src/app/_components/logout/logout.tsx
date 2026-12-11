@@ -36,7 +36,6 @@ export default function LogOutModal({
           showNotifications.success("Log out successful");
           onClose();
           setIsMutating(false);
-          queryClient.clear();
           router.replace("/");
           router.refresh();
           refetch();
@@ -47,6 +46,7 @@ export default function LogOutModal({
         },
       },
     });
+    queryClient.clear();
   };
 
   return (

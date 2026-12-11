@@ -62,7 +62,9 @@ function CustomTimePicker({
   useEffect(() => {
     if (!ranOnce) {
       setRanOnce(true);
-      onChange(`${`${hours}`.padStart(2, "0")}:${minutes} ${amOrPm}`);
+      onChange(
+        `${`${hours}`.padStart(2, "0")}:${`${minutes}`.padStart(2, "0")} ${amOrPm}`,
+      );
     }
   }, [ranOnce, hours, minutes, amOrPm, onChange]);
 
@@ -170,10 +172,12 @@ export default function CustomDateTimePicker({
       .tz(form.getValues()[formField], IANA_TIME_ZONE)
       .isAfter(dayjs().tz(IANA_TIME_ZONE));
 
+  const formPickupTime = form.getValues()[formField];
+
   useEffect(() => {
-    if (form.getValues()[formField]) {
+    if (formPickupTime) {
       //form already has a pickup time
-      const [formDate, formTime] = form.getValues()[formField].split(" ");
+      const [formDate, formTime] = formPickupTime.split(" ");
 
       const hour = Number(formTime.slice(0, 2));
       const minutes = formTime.slice(3, 5);
@@ -200,7 +204,7 @@ export default function CustomDateTimePicker({
         `${dayjs(formDate).format(DATE_FORMAT)} at ${newTime}`,
       );
     }
-  }, [form, formField]);
+  }, [formPickupTime]);
 
   return (
     <>
@@ -302,6 +306,7 @@ export default function CustomDateTimePicker({
         >
           <Popover.Target>
             <Input
+              error={form.errors[formField]}
               leftSection={<CalendarBlankIcon size={19} />}
               onClick={() => setPopoverOpened((o) => !o)}
               placeholder="Select Pick-up Time"
@@ -309,12 +314,13 @@ export default function CustomDateTimePicker({
               rightSection={
                 <CloseButton
                   aria-label="Clear input"
+                  c={form.errors[formField] ? "red" : undefined}
                   onClick={() => {
                     form.setValues({ [formField]: null });
                     setInputComponentValue("");
                   }}
                   style={{
-                    display: form.getValues()[formField] ? undefined : "none",
+                    display: inputComponentValue !== "" ? undefined : "none",
                   }}
                 />
               }
@@ -357,6 +363,9 @@ export default function CustomDateTimePicker({
               </Button>
             </Group>
           </Popover.Dropdown>
+          {form.errors[formField] && (
+            <Input.Error>{form.errors[formField]}</Input.Error>
+          )}
         </Popover>
       </Stack>
     </>

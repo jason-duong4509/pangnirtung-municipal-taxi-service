@@ -104,7 +104,7 @@ export default function NextTripNotification({
             ref={paperRef}
             right={"5%"}
             shadow="xs"
-            style={{ ...styles, cursor: "pointer", zIndex: 300 }}
+            style={{ ...styles, cursor: "pointer", zIndex: 199 }}
             top={"12%"}
           >
             <Group align="center" justify="space-between" wrap="nowrap">

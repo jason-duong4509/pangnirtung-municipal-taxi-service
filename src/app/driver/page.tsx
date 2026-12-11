@@ -790,7 +790,7 @@ export default function DriverPage() {
                   variant="outline"
                 >
                   {!makeHeaderBtnsCompact &&
-                    (getPendingTripCountQuery.data
+                    (getPendingTripCountQuery.data !== undefined
                       ? `${getPendingTripCountQuery.data > 999 ? "999+" : getPendingTripCountQuery.data} Pending Trips`
                       : "Loading Trip Count...")}
                   {makeHeaderBtnsCompact && (

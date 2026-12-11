@@ -31,8 +31,9 @@ export default function BookingQuickView({
         getBookingQuery.error.message ??
           "An error occurred while fetching booking data",
       );
+      closeBooking();
     }
-  }, [getBookingQuery.error, getBookingQuery.isLoading]);
+  }, [getBookingQuery.error, getBookingQuery.isLoading, closeBooking]);
 
   useEffect(() => {
     if (session === null && !loginModalOpenedOnce) {

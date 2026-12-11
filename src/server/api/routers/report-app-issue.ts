@@ -500,7 +500,12 @@ export const reportAppRouter = createTRPCRouter({
             .set({
               completedReview: true,
             })
-            .where(eq(bookings.id, booking.id))
+            .where(
+              and(
+                eq(bookings.id, booking.id),
+                eq(bookings.completedReview, false),
+              ),
+            )
             .returning();
           if (!updatedBooking) {
             throw new TRPCError({

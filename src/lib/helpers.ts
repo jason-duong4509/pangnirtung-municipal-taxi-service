@@ -26,11 +26,11 @@ export const dbTimeToPrettyString = (date: Date) =>
 //Takes a Date object and determines whether or not it falls within the next 30 minutes. Past times count
 export const isWithin30Minutes = (date: Date) => {
   const next30Mins = dayjs().add(30, "minutes");
-  return dayjs(date).isBefore(next30Mins);
+  return dayjs(date).isBefore(next30Mins) || dayjs(date).isSame(next30Mins);
 };
 
 //Takes a Date object and determines whether or not it falls within the next 24 hours. Past times count
 export const isWithin24Hours = (date: Date) => {
   const next24Hrs = dayjs().add(24, "hours");
-  return dayjs(date).isBefore(next24Hrs);
+  return dayjs(date).isBefore(next24Hrs) || dayjs(date).isSame(next24Hrs);
 };
