@@ -209,6 +209,7 @@ export default function DriverPage() {
       showNotifications.success("Accepted successfully");
       setIsMutating(false);
       getBookingsQuery.refetch();
+      void utils.bookings.getNextTrip.invalidate();
       void utils.bookings.getPendingTripCount.invalidate();
       closeDrawer();
       closeAlertModal();
@@ -232,6 +233,8 @@ export default function DriverPage() {
       }
       setIsMutating(false);
       getBookingsQuery.refetch();
+      void utils.bookings.getNextTrip.invalidate();
+      void utils.bookings.getPendingTripCount.invalidate();
       closeDrawer();
       setIsSelecting(false);
       setSelectedRows([]);
@@ -260,6 +263,8 @@ export default function DriverPage() {
       showNotifications.success("Cancelled successfully");
       setIsMutating(false);
       getBookingsQuery.refetch();
+      void utils.bookings.getNextTrip.invalidate();
+      void utils.bookings.getPendingTripCount.invalidate();
       closeDrawer();
       closeAlertModal();
       setIsSelecting(false);
@@ -417,7 +422,7 @@ export default function DriverPage() {
               </Tooltip>
             </Table.Td>
           )}
-          {!isMobile && (
+          {!isTablet && (
             <Table.Td>
               <Text lineClamp={3} size={"sm"}>
                 {booking.tripReason}

@@ -129,6 +129,7 @@ export default function NextTripNotification({
               <CloseButton
                 aria-label="Close notification"
                 iconSize={16}
+                onClick={() => closeNotification()}
                 ref={closeBtnRef}
                 size="sm"
               />

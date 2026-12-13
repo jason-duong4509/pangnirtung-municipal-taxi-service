@@ -386,57 +386,66 @@ export const bookingsRouter = createTRPCRouter({
                 eq(bookings.status, input.bookingStatus),
                 filters === undefined || filters["filter"] === null
                   ? undefined
-                  : filters["filter"] === "Destination Address" &&
-                      filters["filterKeyword"]
-                    ? ilike(bookings.destAddr, `%${filters["filterKeyword"]}%`)
-                    : filters["filter"] === "Payment Method" &&
+                  : filters["filter"] === "Name" && filters["filterKeyword"]
+                    ? ilike(bookings.name, `%${filters["filterKeyword"]}%`)
+                    : filters["filter"] === "Destination Address" &&
                         filters["filterKeyword"]
-                      ? eq(
-                          bookings.paymentMethod,
-                          filters["filterKeyword"] === PaymentMethods.CASH
-                            ? PaymentMethods.CASH
-                            : filters["filterKeyword"] ===
-                                PaymentMethods.CREDIT_CARD
-                              ? PaymentMethods.CREDIT_CARD
-                              : PaymentMethods.RIDES,
+                      ? ilike(
+                          bookings.destAddr,
+                          `%${filters["filterKeyword"]}%`,
                         )
-                      : filters["filter"] === "Pick-up Address" &&
+                      : filters["filter"] === "Payment Method" &&
                           filters["filterKeyword"]
-                        ? ilike(
-                            bookings.pickupAddr,
-                            `%${filters["filterKeyword"]}%`,
+                        ? eq(
+                            bookings.paymentMethod,
+                            filters["filterKeyword"] === PaymentMethods.CASH
+                              ? PaymentMethods.CASH
+                              : filters["filterKeyword"] ===
+                                  PaymentMethods.CREDIT_CARD
+                                ? PaymentMethods.CREDIT_CARD
+                                : PaymentMethods.RIDES,
                           )
-                        : filters["filter"] === "Pick-up Time" &&
+                        : filters["filter"] === "Pick-up Address" &&
                             filters["filterKeyword"]
-                          ? and(
-                              gte(
-                                bookings.pickupTime,
-                                dayjs
-                                  .tz(filters["filterKeyword"], IANA_TIME_ZONE)
-                                  .startOf("day")
-                                  .toDate(),
-                              ),
-                              lt(
-                                bookings.pickupTime,
-                                dayjs
-                                  .tz(nextDay, IANA_TIME_ZONE)
-                                  .startOf("day")
-                                  .toDate(),
-                              ),
+                          ? ilike(
+                              bookings.pickupAddr,
+                              `%${filters["filterKeyword"]}%`,
                             )
-                          : filters["filter"] === "Reason For Trip" &&
+                          : filters["filter"] === "Pick-up Time" &&
                               filters["filterKeyword"]
-                            ? ilike(
-                                bookings.tripReason,
-                                `%${filters["filterKeyword"]}%`,
+                            ? and(
+                                gte(
+                                  bookings.pickupTime,
+                                  dayjs
+                                    .tz(
+                                      filters["filterKeyword"],
+                                      IANA_TIME_ZONE,
+                                    )
+                                    .startOf("day")
+                                    .toDate(),
+                                ),
+                                lt(
+                                  bookings.pickupTime,
+                                  dayjs
+                                    .tz(nextDay, IANA_TIME_ZONE)
+                                    .startOf("day")
+                                    .toDate(),
+                                ),
                               )
-                            : filters["filter"] === "Requested Verification?" &&
+                            : filters["filter"] === "Reason For Trip" &&
                                 filters["filterKeyword"]
-                              ? eq(
-                                  bookings.requestVerification,
-                                  filters["filterKeyword"] === "Yes",
+                              ? ilike(
+                                  bookings.tripReason,
+                                  `%${filters["filterKeyword"]}%`,
                                 )
-                              : undefined,
+                              : filters["filter"] ===
+                                    "Requested Verification?" &&
+                                  filters["filterKeyword"]
+                                ? eq(
+                                    bookings.requestVerification,
+                                    filters["filterKeyword"] === "Yes",
+                                  )
+                                : undefined,
               ),
             );
 
@@ -599,7 +608,12 @@ export const bookingsRouter = createTRPCRouter({
     const [total] = await db
       .select({ count: count() })
       .from(bookings)
-      .where(eq(bookings.status, BookingStatus.PENDING));
+      .where(
+        and(
+          eq(bookings.status, BookingStatus.PENDING),
+          eq(bookings.requiresAdjustment, false),
+        ),
+      );
 
     if (!total) {
       throw new TRPCError({
@@ -1562,6 +1576,32 @@ export const bookingsRouter = createTRPCRouter({
                   ),
                 );
             }
+
+            //--Initiate refund--
+            const authorizedToRefund =
+              (ctx.session.user.role === UserRoles.ADMIN ||
+                ctx.session.user.role === UserRoles.DRIVER) &&
+              originalBooking.status === BookingStatus.IN_PROGRESS;
+            const paidWithRideCredits =
+              originalBooking.paymentMethod === PaymentMethods.RIDES &&
+              originalBooking.type === BookingValueTypes.IN_TOWN;
+            if (authorizedToRefund && paidWithRideCredits) {
+              const [updatedProfileRow] = await tx
+                .update(profile)
+                .set({
+                  numberOfRides: sql`${profile.numberOfRides} + 1`,
+                })
+                .where(eq(profile.belongsTo, cancelledBookingId.createdBy))
+                .returning();
+
+              if (!updatedProfileRow) {
+                throw new TRPCError({
+                  code: "INTERNAL_SERVER_ERROR",
+                  message: `Could not refund ride credits for booking ID: ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
+                });
+              }
+            }
+            //--Initiate refund--
           });
           unfinishedBookings = unfinishedBookings.filter(
             (id) => id !== bookingId,
@@ -1772,12 +1812,28 @@ export const bookingsRouter = createTRPCRouter({
                     eq(bookings.status, BookingStatus.PENDING),
                   );
 
+            const [result] = await tx
+              .select()
+              .from(bookings)
+              .where(whereClause)
+              .innerJoin(user, eq(bookings.created_by, user.id))
+              .innerJoin(profile, eq(bookings.created_by, profile.belongsTo));
+            if (!result) {
+              throw new TRPCError({
+                code: "INTERNAL_SERVER_ERROR",
+                message: `Unable to retrieve booking ID ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
+              });
+            }
+
             const [updatedBooking] = await tx
               .update(bookings)
               .set({
                 requiresAdjustment: false,
                 status: BookingStatus.IN_PROGRESS,
                 updatedAt: new Date(),
+                ...(result.bookings.paymentMethod === PaymentMethods.RIDES
+                  ? { paid: true }
+                  : {}),
               })
               .where(whereClause)
               .returning({ id: bookings.id });
@@ -1791,6 +1847,35 @@ export const bookingsRouter = createTRPCRouter({
             await tx
               .delete(bookingAdjustmentLog)
               .where(eq(bookingAdjustmentLog.bookingId, updatedBooking.id));
+
+            //--Charge by payment method--
+            if (result.bookings.paymentMethod === PaymentMethods.RIDES) {
+              if (result.profile.numberOfRides === 0) {
+                throw new Error(
+                  `User ID ${result.user.id} does not have enough ride credits to cover booking ID ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
+                );
+              }
+
+              const [updatedUser] = await tx
+                .update(profile)
+                .set({
+                  numberOfRides: sql`${profile.numberOfRides} - 1`,
+                })
+                .where(
+                  and(
+                    eq(profile.belongsTo, result.user.id),
+                    gt(profile.numberOfRides, 0),
+                  ),
+                )
+                .returning();
+
+              if (!updatedUser) {
+                throw new Error(
+                  `Failed to decrement ride credits for user ID ${result.user.id} on booking ID ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
+                );
+              }
+            }
+            //--Charge by payment method--
           });
           unfinishedBookings = unfinishedBookings.filter(
             (id) => id !== bookingId,
@@ -1834,7 +1919,7 @@ export const bookingsRouter = createTRPCRouter({
       let bookingErrors = [] as string[];
       for (const bookingId of input.bookingIds) {
         try {
-          await db.transaction(async (tx) => {
+          const completedBooking = await db.transaction(async (tx) => {
             const [result] = await tx
               .select()
               .from(bookings)
@@ -1847,7 +1932,7 @@ export const bookingsRouter = createTRPCRouter({
               .innerJoin(user, eq(bookings.created_by, user.id))
               .innerJoin(profile, eq(bookings.created_by, profile.belongsTo));
             if (!result) {
-              throw new Error(`ID ${bookingId}: Could not find booking`);
+              throw new Error("Could not find booking");
             }
 
             let rideCodeDiscount = 0;
@@ -1860,7 +1945,7 @@ export const bookingsRouter = createTRPCRouter({
                 .where(eq(rideCodes.code, result.bookings.rideCode));
               if (!redeemedCode) {
                 throw new Error(
-                  `ID ${bookingId}: Failed to find the discount rate for ride code ${result.bookings.rideCode}`,
+                  `Failed to find the discount rate for ride code ${result.bookings.rideCode}`,
                 );
               } else {
                 rideCodeDiscount = redeemedCode.discount / 100;
@@ -1891,15 +1976,13 @@ export const bookingsRouter = createTRPCRouter({
               )
               .returning();
             if (!updatedBooking) {
-              throw new Error(
-                `ID ${bookingId}: Booking record was not successfully updated`,
-              );
+              throw new Error("Booking record was not successfully updated");
             }
 
             //--Charge by payment method--
             if (result.bookings.paymentMethod === PaymentMethods.CREDIT_CARD) {
               if (!result.bookings.stripePaymentMethodId) {
-                throw new Error(`ID ${bookingId}: Missing stripe payment ID`);
+                throw new Error("Missing stripe payment ID");
               }
 
               const paymentMethod = await stripe.paymentMethods.retrieve(
@@ -1907,7 +1990,7 @@ export const bookingsRouter = createTRPCRouter({
               );
               if (paymentMethod.customer !== result.user.stripeCustomerId) {
                 throw new Error(
-                  `ID ${bookingId}: Payment method ID does not belong to user on the booking ID`,
+                  "Payment method ID does not belong to user on the booking ID",
                 );
               }
 
@@ -1945,7 +2028,7 @@ export const bookingsRouter = createTRPCRouter({
                     .returning();
                   if (!insertStripePaymentId) {
                     throw new Error(
-                      `ID ${bookingId}: Could not append payment intent ID to booking`,
+                      "Could not append payment intent ID to booking",
                     );
                   }
                 }
@@ -1953,51 +2036,29 @@ export const bookingsRouter = createTRPCRouter({
                 if (error instanceof Error) {
                   throw error;
                 }
-                throw new Error(
-                  `ID ${bookingId}: Stripe payment encountered an unknown error`,
-                );
-              }
-            } else if (result.bookings.paymentMethod === PaymentMethods.RIDES) {
-              if (result.profile.numberOfRides === 0) {
-                throw new Error(
-                  `ID ${bookingId}: User ID ${result.user.id} does not have enough ride credits to cover the trip`,
-                );
-              }
-
-              const [updatedUser] = await tx
-                .update(profile)
-                .set({
-                  numberOfRides: sql`${profile.numberOfRides} - 1`,
-                })
-                .where(
-                  and(
-                    eq(profile.belongsTo, result.user.id),
-                    gt(profile.numberOfRides, 0),
-                  ),
-                )
-                .returning();
-
-              if (!updatedUser) {
-                throw new Error(
-                  `ID ${bookingId}: Failed to decrement ride credits for user ID ${result.user.id}`,
-                );
+                throw new Error("Stripe payment encountered an unknown error");
               }
             }
             //--Charge by payment method--
 
-            if (updatedBooking.requestVerification) {
-              requestedVerification = [
-                ...requestedVerification,
-                updatedBooking,
-              ];
-            }
-            if (updatedBooking.paymentMethod === PaymentMethods.CASH) {
-              paidWithCash = [...paidWithCash, updatedBooking];
-            }
+            return updatedBooking;
           });
+
+          if (completedBooking.requestVerification) {
+            requestedVerification = [
+              ...requestedVerification,
+              completedBooking,
+            ];
+          }
+          if (completedBooking.paymentMethod === PaymentMethods.CASH) {
+            paidWithCash = [...paidWithCash, completedBooking];
+          }
         } catch (error) {
           if (error instanceof Error) {
-            bookingErrors = [...bookingErrors, error.message];
+            bookingErrors = [
+              ...bookingErrors,
+              `ID ${bookingId}: ${error.message}`,
+            ];
             continue;
           }
           throw new TRPCError({

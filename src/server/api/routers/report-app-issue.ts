@@ -293,8 +293,8 @@ export const reportAppRouter = createTRPCRouter({
                 .where(eq(appIssuesTags.name, tag));
               if (!tagId) {
                 throw new TRPCError({
-                  code: "INTERNAL_SERVER_ERROR",
-                  message: `Unable to retrieve tag ID for tag name ${tag}`,
+                  code: "BAD_REQUEST",
+                  message: `No tag name ${tag} found`,
                 });
               }
 

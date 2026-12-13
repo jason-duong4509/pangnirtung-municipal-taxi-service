@@ -72,6 +72,7 @@ const BookingDetails = ({
       setIsLoading(false);
       isLoadingRef.current = false;
       void utils.bookings.get.invalidate();
+      void utils.bookings.getNextTrip.invalidate();
       void utils.bookings.getPendingTripCount.invalidate();
       closeModal();
       if (onAccept) {
@@ -198,6 +199,7 @@ export default function DriverNotificationBar({
       setIsLoading(false);
       isLoadingRef.current = false;
       void utils.bookings.get.invalidate();
+      void utils.bookings.getNextTrip.invalidate();
       void utils.bookings.getPendingTripCount.invalidate();
       closeBookingDetailsModal();
       closeAlertModal();
