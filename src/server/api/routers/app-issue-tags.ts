@@ -1,10 +1,10 @@
 import { TRPCError } from "@trpc/server";
-import { asc, desc } from "drizzle-orm";
+import { asc, count, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { checkIssueTagColor, checkIssueTagName } from "~/lib/input-checkers";
 import { db } from "~/server/db";
 import { appIssuesTags } from "~/server/db/schema";
-import { UserRoles } from "~/types/types";
+import { REPORT_APP_TAG_MAX_COUNT, UserRoles } from "~/types/types";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 export const issueTagRouter = createTRPCRouter({
@@ -68,6 +68,43 @@ export const issueTagRouter = createTRPCRouter({
       //------------------
 
       try {
+        const [tagCount] = await db
+          .select({ count: count() })
+          .from(appIssuesTags);
+        if (!tagCount) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Failed to get the number of tags",
+          });
+        } else if (tagCount.count + 1 > REPORT_APP_TAG_MAX_COUNT) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Reached the max number of tags (max: ${REPORT_APP_TAG_MAX_COUNT})`,
+          });
+        }
+
+        const [duplicateNameTag] = await db
+          .select()
+          .from(appIssuesTags)
+          .where(eq(appIssuesTags.name, tagName));
+        if (duplicateNameTag) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Tag name already exists",
+          });
+        }
+
+        const [duplicateColorTag] = await db
+          .select()
+          .from(appIssuesTags)
+          .where(eq(appIssuesTags.colorHex, tagColor));
+        if (duplicateColorTag) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Tag color is already in use",
+          });
+        }
+
         const [insertedTag] = await db
           .insert(appIssuesTags)
           .values({
@@ -77,10 +114,15 @@ export const issueTagRouter = createTRPCRouter({
           .returning();
 
         return insertedTag;
-      } catch {
+      } catch (error) {
+        if (error instanceof TRPCError) {
+          throw error;
+        }
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to create app issue tag",
+          message:
+            "Encountered an unknown error when creating an app issue tag",
+          cause: error,
         });
       }
     }),

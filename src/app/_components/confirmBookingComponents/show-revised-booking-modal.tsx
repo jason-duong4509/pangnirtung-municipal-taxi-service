@@ -292,14 +292,28 @@ const ComponentContents = ({
               </Text>
               <Divider label="New Changes" labelPosition="center" my="xs" />
               {bookingAdjustments.includes(BookingColumns.BOOKING_TYPE) && (
-                <Group>
-                  <Text flex={1}>New Booking Type:</Text>
-                  <TextInput
-                    flex={1}
-                    readOnly
-                    value={formatString(bookingDetails.bookingType)}
-                  />
-                </Group>
+                <>
+                  <Group>
+                    <Text flex={1}>New Booking Type:</Text>
+                    <TextInput
+                      flex={1}
+                      readOnly
+                      value={formatString(bookingDetails.bookingType)}
+                    />
+                  </Group>
+                  <Group>
+                    <Text flex={1}>New Trip Price:</Text>
+                    <TextInput
+                      flex={1}
+                      readOnly
+                      value={
+                        bookingDetails.bookingType === BookingValueTypes.IN_TOWN
+                          ? `$${BOOKING_COSTS[BookingValueTypes.IN_TOWN]} (from $${BOOKING_COSTS[BookingValueTypes.OUT_OF_TOWN]})`
+                          : `$${BOOKING_COSTS[BookingValueTypes.OUT_OF_TOWN]} (from $${BOOKING_COSTS[BookingValueTypes.IN_TOWN]})`
+                      }
+                    />
+                  </Group>
+                </>
               )}
               {bookingAdjustments.includes(BookingColumns.PICK_UP_TIME) && (
                 <Group>
@@ -311,18 +325,6 @@ const ComponentContents = ({
                   />
                 </Group>
               )}
-              <Group>
-                <Text flex={1}>New Trip Price:</Text>
-                <TextInput
-                  flex={1}
-                  readOnly
-                  value={
-                    bookingDetails.bookingType === BookingValueTypes.IN_TOWN
-                      ? `$${BOOKING_COSTS[BookingValueTypes.IN_TOWN]} (from $${BOOKING_COSTS[BookingValueTypes.OUT_OF_TOWN]})`
-                      : `$${BOOKING_COSTS[BookingValueTypes.OUT_OF_TOWN]} (from $${BOOKING_COSTS[BookingValueTypes.IN_TOWN]})`
-                  }
-                />
-              </Group>
               <Divider
                 label="Full Booking Details"
                 labelPosition="center"

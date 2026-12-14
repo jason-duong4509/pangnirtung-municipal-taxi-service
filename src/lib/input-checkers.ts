@@ -18,6 +18,7 @@ import {
   PaymentMethods,
   PriorityRatingTypesNumber,
   PriorityRatingTypesString,
+  REPORT_APP_TAG_MAX_COUNT,
 } from "~/types/types";
 
 //--Add UTC and timezone conversion features for dayjs--
@@ -367,11 +368,18 @@ export const checkReportAppTags = (
 ):
   | { isProper: false; errorMessage: string }
   | { isProper: true; formattedInput: string[] } => {
-  let listOfTags = [] as string[];
+  const listOfTags = [] as string[];
+  if (input.length > REPORT_APP_TAG_MAX_COUNT) {
+    return {
+      isProper: false,
+      errorMessage: "Too many tags given",
+    };
+  }
+
   for (const tag of input) {
     const result = checkIssueTagName(tag);
     if (result.isProper) {
-      listOfTags = [...listOfTags, result.formattedInput];
+      listOfTags.push(result.formattedInput);
     } else {
       return {
         isProper: false,
@@ -976,9 +984,17 @@ export const checkIssueTagName = (
     };
   }
 
+  const normalizedInput = trimmedInput
+    .split(" ")
+    .map(
+      (value, _) =>
+        `${value.at(0)?.toUpperCase()}${value.substring(1).toLowerCase()}`,
+    )
+    .join(" ");
+
   return {
     isProper: true,
-    formattedInput: trimmedInput,
+    formattedInput: normalizedInput,
   };
 };
 

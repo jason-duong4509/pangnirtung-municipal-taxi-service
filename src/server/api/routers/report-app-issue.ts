@@ -439,7 +439,7 @@ export const reportAppRouter = createTRPCRouter({
       }
       //------------------
 
-      const formattedComments = `Ride Review for Booking ID: ${input.bookingId}\n\n${comments}`;
+      const formattedComments = `Ride Review for Booking ID ${input.bookingId}:\n\n${comments}`;
 
       try {
         const [booking] = await db
@@ -504,6 +504,7 @@ export const reportAppRouter = createTRPCRouter({
               and(
                 eq(bookings.id, booking.id),
                 eq(bookings.completedReview, false),
+                eq(bookings.requiresAdjustment, false),
               ),
             )
             .returning();

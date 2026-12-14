@@ -41,6 +41,11 @@ export default function RequestAdjustmentModal({
     useDisclosure();
   const utils = api.useUtils();
 
+  const onModalClose = () => {
+    closeModal();
+    form.reset();
+  };
+
   const requestAdjustmentMutation =
     api.bookings.requestBookingDetailAdjustment.useMutation({
       onSuccess: (data) => {
@@ -129,10 +134,7 @@ export default function RequestAdjustmentModal({
       />
       <Modal
         centered
-        onClose={() => {
-          closeModal();
-          form.reset();
-        }}
+        onClose={onModalClose}
         opened={modalOpened}
         radius={"lg"}
         size={"lg"}
@@ -142,7 +144,7 @@ export default function RequestAdjustmentModal({
           <header>
             <Group justify="space-between">
               <Title order={4}>Request Trip Detail Adjustment</Title>
-              <CloseButton onClick={closeModal} />
+              <CloseButton onClick={onModalClose} />
             </Group>
           </header>
           <main>
@@ -189,7 +191,7 @@ export default function RequestAdjustmentModal({
               <Button
                 c={"black"}
                 color="buttonColor"
-                onClick={closeModal}
+                onClick={onModalClose}
                 p={0}
                 size="compact-sm"
                 type="button"

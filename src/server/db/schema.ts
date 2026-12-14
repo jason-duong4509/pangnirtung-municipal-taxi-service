@@ -56,9 +56,9 @@ export const bookingAdjustmentLog = pgTable("booking_adjustment_log", {
     .notNull()
     .references(() => bookings.id, { onDelete: "cascade" }),
   changedField: bookingColumns("changed_field").notNull(),
-  created_by: text("created_by")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
+  created_by: text("created_by").references(() => user.id, {
+    onDelete: "set null",
+  }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .$defaultFn(() => /* @__PURE__ */ new Date())
     .notNull(),

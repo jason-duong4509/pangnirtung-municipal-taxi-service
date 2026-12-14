@@ -30,7 +30,7 @@ export default function LogOutModal({
 
   const logOut = async () => {
     setIsMutating(true);
-    await authClient.signOut({
+    const result = await authClient.signOut({
       fetchOptions: {
         onSuccess: () => {
           showNotifications.success("Log out successful");
@@ -46,7 +46,10 @@ export default function LogOutModal({
         },
       },
     });
-    queryClient.clear();
+    if (result.data?.success) {
+      //logged out successfully
+      queryClient.clear();
+    }
   };
 
   return (
