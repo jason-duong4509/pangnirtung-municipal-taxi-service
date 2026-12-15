@@ -1851,9 +1851,10 @@ export const bookingsRouter = createTRPCRouter({
             //--Charge by payment method--
             if (result.bookings.paymentMethod === PaymentMethods.RIDES) {
               if (result.profile.numberOfRides === 0) {
-                throw new Error(
-                  `User ID ${result.user.id} does not have enough ride credits to cover booking ID ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
-                );
+                throw new TRPCError({
+                  code: "BAD_REQUEST",
+                  message: `User ID ${result.user.id} does not have enough ride credits to cover booking ID ${bookingId}. Skipped bookings: ${unfinishedBookings}`,
+                });
               }
 
               const [updatedUser] = await tx

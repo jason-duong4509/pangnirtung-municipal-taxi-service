@@ -1027,6 +1027,6 @@ export const checkIssueTagColor = (
 
   return {
     isProper: true,
-    formattedInput: trimmedInput,
+    formattedInput: trimmedInput.toLowerCase(),
   };
 };

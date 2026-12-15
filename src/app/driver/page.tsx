@@ -802,7 +802,7 @@ export default function DriverPage() {
                     <Stack align="center" gap={0} justify="center">
                       <CarIcon size={20} />
                       <Input.Description style={{ fontSize: "11px" }}>
-                        {getPendingTripCountQuery.data
+                        {getPendingTripCountQuery.data !== undefined
                           ? `${getPendingTripCountQuery.data > 999 ? "999+" : getPendingTripCountQuery.data}`
                           : "Loading Trip Count..."}
                       </Input.Description>
