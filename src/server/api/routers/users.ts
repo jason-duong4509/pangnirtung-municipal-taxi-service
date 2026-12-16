@@ -747,4 +747,42 @@ export const usersRouter = createTRPCRouter({
         });
       }
     }),
+  disableNotificationPrompt: protectedProcedure.mutation(async ({ ctx }) => {
+    if (ctx.session.user.role !== UserRoles.MEMBER) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Not allowed to do this",
+      });
+    }
+
+    if (!ctx.session.user.allowEnableNotificationPrompt) {
+      return;
+    }
+
+    try {
+      const [result] = await db
+        .update(user)
+        .set({
+          allowEnableNotificationPrompt: false,
+          updatedAt: new Date(),
+        })
+        .where(eq(user.id, ctx.session.user.id))
+        .returning();
+      if (!result) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to update user record",
+        });
+      }
+    } catch (error) {
+      if (error instanceof TRPCError) {
+        throw error;
+      }
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to disable notification prompt",
+        cause: error,
+      });
+    }
+  }),
 });

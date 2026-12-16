@@ -241,6 +241,9 @@ export const user = pgTable("user", {
   phoneNumberVerified: boolean("phone_number_verified"),
   role: userRoles("role").notNull().default(UserRoles.MEMBER),
   stripeCustomerId: text("stripe_customer_id").unique(),
+  allowEnableNotificationPrompt: boolean("allow_enable_notification_prompt")
+    .notNull()
+    .default(true),
 });
 
 export const session = pgTable(

@@ -89,8 +89,8 @@ export default function MenuButton({
           modalOpened={manageAccountModalOpened}
         />
         <NotificationSubscription
-          closeModal={closeNotificationModal}
-          modalOpened={notificationModalOpened}
+          closeModalManual={closeNotificationModal}
+          modalOpenedManual={notificationModalOpened}
         />
       </aside>
       <Burger

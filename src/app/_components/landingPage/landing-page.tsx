@@ -10,6 +10,7 @@ import { UserRoles } from "~/types/types";
 import BookingQuickView from "../bookingQuickView/booking-quick-view";
 import LoadingScreen from "../common/loadingScreen/loading-screen";
 import LoginModal from "../login/login";
+import NotificationSubscription from "../notificationSubscription/notification-subscription";
 import DesktopLandingPage from "./desktop-view/desktop-landing-page";
 import MobileLandingPage from "./mobile-view/mobile-landing-page";
 
@@ -93,6 +94,7 @@ export default function LandingPage({ bookingId }: { bookingId?: string }) {
           openLoginModal={openLoginModal}
         />
       )}
+      {isMember && <NotificationSubscription />}
       <LoginModal
         closeLoginModal={closeLoginModal}
         loginModalOpened={loginModalOpened}
