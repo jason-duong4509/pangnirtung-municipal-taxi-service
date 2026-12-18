@@ -13,18 +13,32 @@ import {
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { TagIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { checkIssueTagColor, checkIssueTagName } from "~/lib/input-checkers";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import { api } from "~/trpc/react";
 
-export default function AddAppIssueTagModal({
+export default function AppIssueTagModal({
   modalOpened,
   closeModal,
-}: {
-  modalOpened: boolean;
-  closeModal: () => void;
-}) {
+  tagName,
+  tagColor,
+  tagId,
+}:
+  | {
+      modalOpened: boolean;
+      closeModal: () => void;
+      tagName?: never;
+      tagColor?: never;
+      tagId?: never;
+    }
+  | {
+      tagName: string;
+      tagColor: string;
+      tagId: number;
+      modalOpened: boolean;
+      closeModal: () => void;
+    }) {
   const [isMutating, setIsMutating] = useState(false);
   const utils = api.useUtils();
 
@@ -67,6 +81,22 @@ export default function AddAppIssueTagModal({
       setIsMutating(false);
       form.reset();
       void utils.issueTag.getList.invalidate();
+      void utils.issueTag.get.invalidate();
+    },
+    onError: (error) => {
+      showNotifications.error(error.message);
+      setIsMutating(false);
+    },
+  });
+
+  const updateTagMutation = api.issueTag.update.useMutation({
+    onSuccess: () => {
+      showNotifications.success("Tag updated successfully");
+      setIsMutating(false);
+      form.reset();
+      void utils.issueTag.getList.invalidate();
+      void utils.issueTag.get.invalidate();
+      closeModal();
     },
     onError: (error) => {
       showNotifications.error(error.message);
@@ -81,11 +111,29 @@ export default function AddAppIssueTagModal({
     }
     setIsMutating(true);
 
-    createTagMutation.mutate({
-      name: values.name,
-      color: values.color,
-    });
+    if (tagName) {
+      //user wants to update a tag
+      updateTagMutation.mutate({
+        name: values.name,
+        color: values.color,
+        id: tagId,
+      });
+    } else {
+      createTagMutation.mutate({
+        name: values.name,
+        color: values.color,
+      });
+    }
   };
+
+  useEffect(() => {
+    if (modalOpened && tagName && tagColor) {
+      form.setValues({
+        name: tagName,
+        color: tagColor,
+      });
+    }
+  }, [modalOpened, tagName, tagColor, form.setValues]);
 
   return (
     <Modal
@@ -99,7 +147,7 @@ export default function AddAppIssueTagModal({
     >
       <Stack gap={"lg"} p={"md"}>
         <Group justify="space-between">
-          <Title order={4}>Add an Issue Tag</Title>
+          <Title order={4}>{tagName ? "Update" : "Add"} an Issue Tag</Title>
           <CloseButton onClick={closeModal} />
         </Group>
         <Stack>
@@ -108,6 +156,7 @@ export default function AddAppIssueTagModal({
             key={form.key("name")}
             leftSection={<TagIcon size={20} />}
             {...form.getInputProps("name")}
+            disabled={tagName === "Ride Review"}
             placeholder="Unique Tag Name"
           />
           <ColorInput
@@ -143,7 +192,7 @@ export default function AddAppIssueTagModal({
             type="button"
             variant="filled"
           >
-            {!isMutating && "Create Tag"}
+            {!isMutating && `${tagName ? "Update" : "Create"} Tag`}
             {isMutating && <Loader color="black" size={20} />}
           </Button>
         </Group>

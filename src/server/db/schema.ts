@@ -150,6 +150,12 @@ export const appIssuesTags = pgTable("app_issues_tags", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   name: text("name").notNull().unique(),
   colorHex: text("color_hex").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .$defaultFn(() => /* @__PURE__ */ new Date())
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .$defaultFn(() => /* @__PURE__ */ new Date())
+    .notNull(),
 });
 
 export const rideCreditTransactions = pgTable("ride_credit_transactions", {
