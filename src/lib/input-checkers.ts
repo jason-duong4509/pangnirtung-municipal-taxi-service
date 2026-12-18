@@ -379,6 +379,12 @@ export const checkReportAppTags = (
   for (const tag of input) {
     const result = checkIssueTagName(tag);
     if (result.isProper) {
+      if (listOfTags.includes(result.formattedInput)) {
+        return {
+          isProper: false,
+          errorMessage: `Duplicate tag "${tag}" found`,
+        };
+      }
       listOfTags.push(result.formattedInput);
     } else {
       return {
@@ -1029,4 +1035,58 @@ export const checkIssueTagColor = (
     isProper: true,
     formattedInput: trimmedInput.toLowerCase(),
   };
+};
+
+export const checkIssueTagTableFilters = (
+  input: Record<string, unknown>,
+):
+  | { isProper: false; errorMessage: string }
+  | {
+      isProper: true;
+      formattedInput:
+        | { filter: null }
+        | { filter: "Name"; filterKeyword: string }
+        | { filter: "Color"; filterKeyword: string };
+    } => {
+  if (
+    input.filter === undefined ||
+    input.filter === null ||
+    input.filterKeyword === ""
+  ) {
+    return {
+      isProper: true,
+      formattedInput: {
+        filter: null,
+      },
+    };
+  } else if (input.filter === "Name" && input.filterKeyword) {
+    return {
+      isProper: true,
+      formattedInput: {
+        filter: "Name",
+        filterKeyword: `${input.filterKeyword}`.trim(),
+      },
+    };
+  } else if (input.filter === "Color" && input.filterKeyword) {
+    const result = checkIssueTagColor(`${input.filterKeyword}`);
+    if (result.isProper) {
+      return {
+        isProper: true,
+        formattedInput: {
+          filter: "Color",
+          filterKeyword: `${result.formattedInput}`,
+        },
+      };
+    } else {
+      return {
+        isProper: false,
+        errorMessage: result.errorMessage,
+      };
+    }
+  } else {
+    return {
+      isProper: false,
+      errorMessage: `Invalid filter type (${input.filter}) or filter keyword (${input.filterKeyword}) given`,
+    };
+  }
 };

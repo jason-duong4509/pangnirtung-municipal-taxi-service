@@ -300,12 +300,11 @@ export const bookingsRouter = createTRPCRouter({
                   desc(bookings.id),
                 ];
 
-          const result = await db
-            .select()
+          const numberOfRows = await db
+            .select({
+              count: count(),
+            })
             .from(bookings)
-            .orderBy(...order)
-            .limit(pageSize)
-            .offset((pageNum - 1) * pageSize)
             .where(
               and(
                 eq(bookings.requiresAdjustment, false),
@@ -375,11 +374,16 @@ export const bookingsRouter = createTRPCRouter({
               ),
             );
 
-          const numberOfRows = await db
-            .select({
-              count: count(),
-            })
+          const maxPageNum = Math.ceil(
+            (numberOfRows[0]?.count ?? 0) / pageSize,
+          );
+
+          const result = await db
+            .select()
             .from(bookings)
+            .orderBy(...order)
+            .limit(pageSize)
+            .offset((Math.min(pageNum, maxPageNum) - 1) * pageSize)
             .where(
               and(
                 eq(bookings.requiresAdjustment, false),
@@ -465,6 +469,22 @@ export const bookingsRouter = createTRPCRouter({
             });
           }
 
+          const numberOfRows = await db
+            .select({
+              count: count(),
+            })
+            .from(bookings)
+            .where(
+              and(
+                eq(bookings.status, input.bookingStatus),
+                eq(bookings.requiresAdjustment, false),
+              ),
+            );
+
+          const maxPageNum = Math.ceil(
+            (numberOfRows[0]?.count ?? 0) / pageSize,
+          );
+
           const result = await db
             .select()
             .from(bookings)
@@ -478,19 +498,7 @@ export const bookingsRouter = createTRPCRouter({
               desc(bookings.id),
             )
             .limit(pageSize)
-            .offset((pageNum - 1) * pageSize)
-            .where(
-              and(
-                eq(bookings.status, input.bookingStatus),
-                eq(bookings.requiresAdjustment, false),
-              ),
-            );
-
-          const numberOfRows = await db
-            .select({
-              count: count(),
-            })
-            .from(bookings)
+            .offset((Math.min(pageNum, maxPageNum) - 1) * pageSize)
             .where(
               and(
                 eq(bookings.status, input.bookingStatus),
@@ -526,12 +534,11 @@ export const bookingsRouter = createTRPCRouter({
                   desc(bookings.id),
                 ];
 
-          const result = await db
-            .select()
+          const numberOfRows = await db
+            .select({
+              count: count(),
+            })
             .from(bookings)
-            .orderBy(...order)
-            .limit(pageSize)
-            .offset((pageNum - 1) * pageSize)
             .where(
               and(
                 eq(bookings.created_by, ctx.session.user.id),
@@ -540,11 +547,16 @@ export const bookingsRouter = createTRPCRouter({
               ),
             );
 
-          const numberOfRows = await db
-            .select({
-              count: count(),
-            })
+          const maxPageNum = Math.ceil(
+            (numberOfRows[0]?.count ?? 0) / pageSize,
+          );
+
+          const result = await db
+            .select()
             .from(bookings)
+            .orderBy(...order)
+            .limit(pageSize)
+            .offset((Math.min(pageNum, maxPageNum) - 1) * pageSize)
             .where(
               and(
                 eq(bookings.created_by, ctx.session.user.id),

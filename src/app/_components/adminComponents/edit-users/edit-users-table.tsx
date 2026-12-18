@@ -63,6 +63,15 @@ export default function EditUsersTable({
     pageNumber: page < 1 ? 1 : page,
     filter: { filter: columnFilter, filterKeyword: filterKeyword },
   });
+
+  let maxPageNum = page;
+  if (getUsersQuery.data) {
+    const serverMaxPageNum = Math.ceil(
+      getUsersQuery.data.total / getUsersQuery.data.pageSize,
+    );
+    maxPageNum = Math.min(page, serverMaxPageNum);
+  }
+
   if (
     getUsersQuery.data?.total !== undefined &&
     getUsersQuery.data.total !== numberOfRows
@@ -259,11 +268,11 @@ export default function EditUsersTable({
           {getUsersQuery.isLoading && <TripLoading />}
         </Table.ScrollContainer>
         <Group justify="flex-end">
-          <Text size="sm">{`Showing ${numberOfRows === 0 ? 0 : pageSize * (page - 1) + 1} – ${Math.min(numberOfRows, pageSize * page)} of ${numberOfRows}`}</Text>
+          <Text size="sm">{`Showing ${numberOfRows === 0 ? 0 : pageSize * (maxPageNum - 1) + 1} – ${Math.min(numberOfRows, pageSize * maxPageNum)} of ${numberOfRows}`}</Text>
           <Pagination
             onChange={setPage}
             total={pageSize > 0 ? Math.ceil(numberOfRows / pageSize) : 1}
-            value={page}
+            value={maxPageNum}
             withPages={false}
           />
         </Group>

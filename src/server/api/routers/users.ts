@@ -77,19 +77,11 @@ export const usersRouter = createTRPCRouter({
       }
 
       try {
-        const pageSize = 30; //hardcoded limit for this query
-        const result = await db
-          .select()
+        const numberOfRows = await db
+          .select({
+            count: count(),
+          })
           .from(user)
-          .innerJoin(profile, eq(user.id, profile.belongsTo))
-          .orderBy(
-            desc(user.updatedAt),
-            asc(user.name),
-            asc(user.role),
-            desc(user.id),
-          )
-          .limit(pageSize)
-          .offset((pageNum - 1) * pageSize)
           .where(
             filters === undefined || filters["filter"] === null
               ? undefined
@@ -128,11 +120,21 @@ export const usersRouter = createTRPCRouter({
                       : undefined,
           );
 
-        const numberOfRows = await db
-          .select({
-            count: count(),
-          })
+        const pageSize = 30; //hardcoded limit for this query
+        const maxPageNum = Math.ceil((numberOfRows[0]?.count ?? 0) / pageSize);
+
+        const result = await db
+          .select()
           .from(user)
+          .innerJoin(profile, eq(user.id, profile.belongsTo))
+          .orderBy(
+            desc(user.updatedAt),
+            asc(user.name),
+            asc(user.role),
+            desc(user.id),
+          )
+          .limit(pageSize)
+          .offset((Math.min(pageNum, maxPageNum) - 1) * pageSize)
           .where(
             filters === undefined || filters["filter"] === null
               ? undefined

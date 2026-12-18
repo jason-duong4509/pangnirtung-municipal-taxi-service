@@ -58,84 +58,6 @@ export const reportAppRouter = createTRPCRouter({
       }
 
       try {
-        const pageSize = 30; //hardcoded limit for this query
-        const result = await db.query.appIssues.findMany({
-          with: {
-            appIssuesHasTags: {
-              with: {
-                appIssuesTags: true,
-              },
-            },
-          },
-          orderBy: (appIssues, { desc }) => [
-            desc(appIssues.updatedAt),
-            desc(appIssues.priority),
-            desc(appIssues.id),
-          ],
-          limit: pageSize,
-          offset: (pageNum - 1) * pageSize,
-          where: (appIssues) =>
-            Object.keys(filters).length !== 0
-              ? filters.priorityFilters.length === 0
-                ? exists(
-                    db
-                      .select()
-                      .from(appIssuesHasTags)
-                      .where(
-                        and(
-                          eq(appIssuesHasTags.issueId, appIssues.id),
-                          exists(
-                            db
-                              .select()
-                              .from(appIssuesTags)
-                              .where(
-                                and(
-                                  eq(appIssuesTags.id, appIssuesHasTags.tagId),
-                                  inArray(
-                                    appIssuesTags.name,
-                                    filters.tagFilters,
-                                  ),
-                                ),
-                              ),
-                          ),
-                        ),
-                      ),
-                  )
-                : filters.tagFilters.length === 0
-                  ? inArray(appIssues.priority, filters.priorityFilters)
-                  : and(
-                      inArray(appIssues.priority, filters.priorityFilters),
-                      exists(
-                        db
-                          .select()
-                          .from(appIssuesHasTags)
-                          .where(
-                            and(
-                              eq(appIssuesHasTags.issueId, appIssues.id),
-                              exists(
-                                db
-                                  .select()
-                                  .from(appIssuesTags)
-                                  .where(
-                                    and(
-                                      eq(
-                                        appIssuesTags.id,
-                                        appIssuesHasTags.tagId,
-                                      ),
-                                      inArray(
-                                        appIssuesTags.name,
-                                        filters.tagFilters,
-                                      ),
-                                    ),
-                                  ),
-                              ),
-                            ),
-                          ),
-                      ),
-                    )
-              : undefined,
-        });
-
         const numberOfRows = await db
           .select({
             count: count(),
@@ -202,6 +124,86 @@ export const reportAppRouter = createTRPCRouter({
                     )
               : undefined,
           );
+
+        const pageSize = 30; //hardcoded limit for this query
+        const maxPageNum = Math.ceil((numberOfRows[0]?.count ?? 0) / pageSize);
+
+        const result = await db.query.appIssues.findMany({
+          with: {
+            appIssuesHasTags: {
+              with: {
+                appIssuesTags: true,
+              },
+            },
+          },
+          orderBy: (appIssues, { desc }) => [
+            desc(appIssues.updatedAt),
+            desc(appIssues.priority),
+            desc(appIssues.id),
+          ],
+          limit: pageSize,
+          offset: (Math.min(pageNum, maxPageNum) - 1) * pageSize,
+          where: (appIssues) =>
+            Object.keys(filters).length !== 0
+              ? filters.priorityFilters.length === 0
+                ? exists(
+                    db
+                      .select()
+                      .from(appIssuesHasTags)
+                      .where(
+                        and(
+                          eq(appIssuesHasTags.issueId, appIssues.id),
+                          exists(
+                            db
+                              .select()
+                              .from(appIssuesTags)
+                              .where(
+                                and(
+                                  eq(appIssuesTags.id, appIssuesHasTags.tagId),
+                                  inArray(
+                                    appIssuesTags.name,
+                                    filters.tagFilters,
+                                  ),
+                                ),
+                              ),
+                          ),
+                        ),
+                      ),
+                  )
+                : filters.tagFilters.length === 0
+                  ? inArray(appIssues.priority, filters.priorityFilters)
+                  : and(
+                      inArray(appIssues.priority, filters.priorityFilters),
+                      exists(
+                        db
+                          .select()
+                          .from(appIssuesHasTags)
+                          .where(
+                            and(
+                              eq(appIssuesHasTags.issueId, appIssues.id),
+                              exists(
+                                db
+                                  .select()
+                                  .from(appIssuesTags)
+                                  .where(
+                                    and(
+                                      eq(
+                                        appIssuesTags.id,
+                                        appIssuesHasTags.tagId,
+                                      ),
+                                      inArray(
+                                        appIssuesTags.name,
+                                        filters.tagFilters,
+                                      ),
+                                    ),
+                                  ),
+                              ),
+                            ),
+                          ),
+                      ),
+                    )
+              : undefined,
+        });
 
         return {
           data: result,

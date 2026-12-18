@@ -172,6 +172,15 @@ export default function BookingHistoryPage() {
     pageNumber: page < 1 ? 1 : page,
     bookingStatus: table,
   });
+
+  let maxPageNum = page;
+  if (getBookingsQuery.data) {
+    const serverMaxPageNum = Math.ceil(
+      getBookingsQuery.data.total / getBookingsQuery.data.pageSize,
+    );
+    maxPageNum = Math.min(page, serverMaxPageNum);
+  }
+
   if (
     getBookingsQuery.data?.total !== undefined &&
     getBookingsQuery.data.total !== numberOfRows
@@ -639,11 +648,11 @@ export default function BookingHistoryPage() {
               )}
             </Table.ScrollContainer>
             <Group justify="flex-end">
-              <Text size="sm">{`Showing ${numberOfRows === 0 ? 0 : pageSize * (page - 1) + 1} – ${Math.min(numberOfRows, pageSize * page)} of ${numberOfRows}`}</Text>
+              <Text size="sm">{`Showing ${numberOfRows === 0 ? 0 : pageSize * (maxPageNum - 1) + 1} – ${Math.min(numberOfRows, pageSize * maxPageNum)} of ${numberOfRows}`}</Text>
               <Pagination
                 onChange={setPage}
                 total={pageSize > 0 ? Math.ceil(numberOfRows / pageSize) : 1}
-                value={page}
+                value={maxPageNum}
                 withPages={false}
               />
             </Group>
