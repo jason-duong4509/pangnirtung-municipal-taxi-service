@@ -4,6 +4,7 @@ import utc from "dayjs/plugin/utc";
 import { parsePhoneNumberWithError } from "libphonenumber-js";
 import {
   addressRegex,
+  colorHexRegex,
   emailRegex,
   IANA_TIME_ZONE,
   nameRegex,
@@ -17,7 +18,7 @@ import {
   PaymentMethods,
   PriorityRatingTypesNumber,
   PriorityRatingTypesString,
-  ReportAppIssueChipTypes,
+  REPORT_APP_TAG_MAX_COUNT,
 } from "~/types/types";
 
 //--Add UTC and timezone conversion features for dayjs--
@@ -367,31 +368,24 @@ export const checkReportAppTags = (
 ):
   | { isProper: false; errorMessage: string }
   | { isProper: true; formattedInput: string[] } => {
-  if (input.length > ReportAppIssueChipTypes.length) {
+  const listOfTags = [] as string[];
+  if (input.length > REPORT_APP_TAG_MAX_COUNT) {
     return {
       isProper: false,
-      errorMessage: "Input has more tags than possible",
+      errorMessage: "Too many tags given",
     };
   }
 
-  let listOfTags = [] as string[];
   for (const tag of input) {
-    const matchingChip = ReportAppIssueChipTypes.filter(
-      (chipType) => chipType.label === tag,
-    );
-
-    if (matchingChip.length !== 1) {
+    const result = checkIssueTagName(tag);
+    if (result.isProper) {
+      listOfTags.push(result.formattedInput);
+    } else {
       return {
         isProper: false,
-        errorMessage: `Tag ${tag} is not a valid tag`,
-      };
-    } else if (listOfTags.includes(tag)) {
-      return {
-        isProper: false,
-        errorMessage: `Duplicate tag ${tag} found`,
+        errorMessage: `Invalid tag "${tag}" with error: ${result.errorMessage}`,
       };
     }
-    listOfTags = [...listOfTags, tag];
   }
 
   return {
@@ -601,11 +595,10 @@ export const checkReportAppFilters = (
   for (const filter of input) {
     let isValid = false;
     //Check chip types
-    for (const chipType of ReportAppIssueChipTypes) {
-      if (chipType.label === filter) {
-        isValid = true;
-        tagFilters = [...tagFilters, filter];
-      }
+    const result = checkIssueTagName(filter);
+    if (result.isProper) {
+      isValid = true;
+      tagFilters = [...tagFilters, result.formattedInput];
     }
     //Check priorities
     if (PriorityRatingTypesString.includes(filter) && !isValid) {
@@ -748,7 +741,8 @@ export const checkTripTableFilters = (
         | { filter: "Pick-up Address"; filterKeyword: string }
         | { filter: "Pick-up Time"; filterKeyword: Date }
         | { filter: "Reason For Trip"; filterKeyword: string }
-        | { filter: "Requested Verification?"; filterKeyword: "Yes" | "No" };
+        | { filter: "Requested Verification?"; filterKeyword: "Yes" | "No" }
+        | { filter: "Name"; filterKeyword: string };
     } => {
   if (
     input.filter === undefined ||
@@ -858,6 +852,14 @@ export const checkTripTableFilters = (
         errorMessage: `Invalid filter keyword for Requested Verification filter: ${input.filterKeyword}`,
       };
     }
+  } else if (input.filter === "Name" && input.filterKeyword) {
+    return {
+      isProper: true,
+      formattedInput: {
+        filter: "Name",
+        filterKeyword: `${input.filterKeyword}`.trim(),
+      },
+    };
   } else {
     return {
       isProper: false,
@@ -931,6 +933,142 @@ export const checkRideCodeTableFilters = (
         formattedInput: {
           filter: "Discount",
           filterKeyword: result.formattedInput,
+        },
+      };
+    } else {
+      return {
+        isProper: false,
+        errorMessage: result.errorMessage,
+      };
+    }
+  } else {
+    return {
+      isProper: false,
+      errorMessage: `Invalid filter type (${input.filter}) or filter keyword (${input.filterKeyword}) given`,
+    };
+  }
+};
+
+export const checkIssueTagName = (
+  input: string,
+):
+  | { isProper: false; errorMessage: string }
+  | { isProper: true; formattedInput: string } => {
+  if (input.length === 0) {
+    return {
+      isProper: false,
+      errorMessage: "Name cannot be blank",
+    };
+  }
+
+  const trimmedInput = input.trim();
+  const splitNames = trimmedInput.split(" ");
+  if (splitNames.length > 2) {
+    return {
+      isProper: false,
+      errorMessage: "Name cannot have more than 1 space",
+    };
+  }
+
+  if (trimmedInput.length > 15) {
+    return {
+      isProper: false,
+      errorMessage: "Name too long (max 15 characters)",
+    };
+  }
+
+  if (splitNames.map((name) => nameRegex.test(name)).includes(false)) {
+    return {
+      isProper: false,
+      errorMessage: "Only alphabetical names are accepted",
+    };
+  }
+
+  const normalizedInput = trimmedInput
+    .split(" ")
+    .map(
+      (value, _) =>
+        `${value.at(0)?.toUpperCase()}${value.substring(1).toLowerCase()}`,
+    )
+    .join(" ");
+
+  return {
+    isProper: true,
+    formattedInput: normalizedInput,
+  };
+};
+
+export const checkIssueTagColor = (
+  input: string,
+):
+  | { isProper: false; errorMessage: string }
+  | { isProper: true; formattedInput: string } => {
+  if (input.length === 0) {
+    return {
+      isProper: false,
+      errorMessage: "Cannot be blank",
+    };
+  }
+
+  const trimmedInput = input.trim();
+  if (trimmedInput.length !== 7) {
+    return {
+      isProper: false,
+      errorMessage: "Invalid color code length",
+    };
+  }
+
+  if (!colorHexRegex.test(trimmedInput)) {
+    return {
+      isProper: false,
+      errorMessage: "Invalid color code",
+    };
+  }
+
+  return {
+    isProper: true,
+    formattedInput: trimmedInput.toLowerCase(),
+  };
+};
+
+export const checkIssueTagTableFilters = (
+  input: Record<string, unknown>,
+):
+  | { isProper: false; errorMessage: string }
+  | {
+      isProper: true;
+      formattedInput:
+        | { filter: null }
+        | { filter: "Name"; filterKeyword: string }
+        | { filter: "Color"; filterKeyword: string };
+    } => {
+  if (
+    input.filter === undefined ||
+    input.filter === null ||
+    input.filterKeyword === ""
+  ) {
+    return {
+      isProper: true,
+      formattedInput: {
+        filter: null,
+      },
+    };
+  } else if (input.filter === "Name" && input.filterKeyword) {
+    return {
+      isProper: true,
+      formattedInput: {
+        filter: "Name",
+        filterKeyword: `${input.filterKeyword}`.trim(),
+      },
+    };
+  } else if (input.filter === "Color" && input.filterKeyword) {
+    const result = checkIssueTagColor(`${input.filterKeyword}`);
+    if (result.isProper) {
+      return {
+        isProper: true,
+        formattedInput: {
+          filter: "Color",
+          filterKeyword: `${result.formattedInput}`,
         },
       };
     } else {

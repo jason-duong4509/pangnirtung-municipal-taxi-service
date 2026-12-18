@@ -13,6 +13,7 @@ import {
   Table,
   Text,
   TextInput,
+  Tooltip,
 } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
@@ -46,6 +47,7 @@ enum TableColumnNames {
   DESTINATION_ADDRESS = "Destination Address",
   PAYMENT_METHOD = "Payment Method",
   REASON_FOR_TRIP = "Reason For Trip",
+  NAME = "Name",
 }
 
 export default function EditTripsTable({
@@ -62,7 +64,7 @@ export default function EditTripsTable({
   table: BookingStatus;
 }) {
   const isSuperSmall = useMediaQuery("(max-width: 520px)");
-  const isMobile = useMediaQuery("(max-width: 635px)");
+  const isMobile = useMediaQuery("(max-width: 700px)");
   const isTablet = useMediaQuery("(max-width: 1400px)");
   const [drawerOpened, { open: openDrawer, close: closeDrawer }] =
     useDisclosure(false);
@@ -169,29 +171,70 @@ export default function EditTripsTable({
               />
             </Table.Td>
           )}
-          <Table.Td>{dbTimeToPrettyString(booking.pickupTime)}</Table.Td>
+          <Table.Td>
+            <Tooltip
+              label={dbTimeToPrettyString(booking.pickupTime)}
+              transitionProps={{ duration: 0 }}
+            >
+              <Text lineClamp={3} size={"sm"}>
+                {dbTimeToPrettyString(booking.pickupTime)}
+              </Text>
+            </Tooltip>
+          </Table.Td>
+          <Table.Td>
+            <Tooltip label={booking.name} transitionProps={{ duration: 0 }}>
+              <Text lineClamp={3} size={"sm"}>
+                {booking.name}
+              </Text>
+            </Tooltip>
+          </Table.Td>
           {!isSuperSmall && (
             <>
               <Table.Td>
-                {booking.pickupAddr.length > 15
-                  ? `${booking.pickupAddr.slice(0, 12)}...`
-                  : booking.pickupAddr}
+                <Tooltip
+                  label={booking.pickupAddr}
+                  transitionProps={{ duration: 0 }}
+                >
+                  <Text lineClamp={3} size={"sm"}>
+                    {booking.pickupAddr}
+                  </Text>
+                </Tooltip>
               </Table.Td>
-              <Table.Td>{booking.requestVerification ? "Yes" : "No"}</Table.Td>
+              <Table.Td>
+                <Tooltip
+                  label={booking.requestVerification ? "Yes" : "No"}
+                  transitionProps={{ duration: 0 }}
+                >
+                  <Text lineClamp={3} size={"sm"}>
+                    {booking.requestVerification ? "Yes" : "No"}
+                  </Text>
+                </Tooltip>
+              </Table.Td>
             </>
           )}
           <Table.Td>
-            {booking.destAddr.length > 15
-              ? `${booking.destAddr.slice(0, 12)}...`
-              : booking.destAddr}
+            <Tooltip label={booking.destAddr} transitionProps={{ duration: 0 }}>
+              <Text lineClamp={3} size={"sm"}>
+                {booking.destAddr}
+              </Text>
+            </Tooltip>
           </Table.Td>
           {!isMobile && (
             <>
-              <Table.Td>{formatString(booking.paymentMethod)}</Table.Td>
               <Table.Td>
-                {booking.tripReason.length > 30
-                  ? `${booking.tripReason.slice(0, 27)}...`
-                  : booking.tripReason}
+                <Tooltip
+                  label={formatString(booking.paymentMethod)}
+                  transitionProps={{ duration: 0 }}
+                >
+                  <Text lineClamp={3} size={"sm"}>
+                    {formatString(booking.paymentMethod)}
+                  </Text>
+                </Tooltip>
+              </Table.Td>
+              <Table.Td>
+                <Text lineClamp={3} size={"sm"}>
+                  {booking.tripReason}
+                </Text>
               </Table.Td>
             </>
           )}
@@ -217,6 +260,7 @@ export default function EditTripsTable({
               <Select
                 aria-label="Column Filter"
                 data={[
+                  TableColumnNames.NAME,
                   TableColumnNames.DESTINATION_ADDRESS,
                   TableColumnNames.PAYMENT_METHOD,
                   TableColumnNames.PICK_UP_ADDRESS,
@@ -232,6 +276,7 @@ export default function EditTripsTable({
                 value={columnFilter}
               />
               {(columnFilter === TableColumnNames.DESTINATION_ADDRESS ||
+                columnFilter === TableColumnNames.NAME ||
                 columnFilter === TableColumnNames.PICK_UP_ADDRESS ||
                 columnFilter === TableColumnNames.REASON_FOR_TRIP) && (
                 <TextInput
@@ -341,18 +386,58 @@ export default function EditTripsTable({
           </Flex>
         </section>
         <Table.ScrollContainer minWidth={0} style={{ flex: 1, minHeight: 0 }}>
-          <Table highlightOnHover stickyHeader>
+          <Table
+            highlightOnHover
+            layout="fixed"
+            stickyHeader
+            style={{ width: "100%" }}
+          >
             <Table.Thead>
               <Table.Tr>
-                {isSelecting && <Table.Th></Table.Th>}
-                <Table.Th>Pick-up Time</Table.Th>
-                {!isSuperSmall && <Table.Th>Pick-up Address</Table.Th>}
-                {!isSuperSmall && <Table.Th>Requested Verification</Table.Th>}
-                <Table.Th>Destination</Table.Th>
+                {isSelecting && (
+                  <Table.Th
+                    style={{
+                      width: isSuperSmall ? "10%" : isMobile ? "8%" : "6%",
+                    }}
+                  ></Table.Th>
+                )}
+                <Table.Th
+                  style={{
+                    width: isSuperSmall ? "30%" : isMobile ? "20%" : "15%",
+                  }}
+                >
+                  Pick-up Time
+                </Table.Th>
+                <Table.Th
+                  style={{
+                    width: isSuperSmall ? "25%" : isMobile ? "17%" : "10%",
+                  }}
+                >
+                  Name
+                </Table.Th>
+                {!isSuperSmall && (
+                  <Table.Th style={{ width: isMobile ? "19%" : "15%" }}>
+                    Pick-up Address
+                  </Table.Th>
+                )}
+                {!isSuperSmall && (
+                  <Table.Th style={{ width: isMobile ? "23%" : "15%" }}>
+                    Requested Verification
+                  </Table.Th>
+                )}
+                <Table.Th
+                  style={{
+                    width: isSuperSmall ? "35%" : isMobile ? "24%" : "15%",
+                  }}
+                >
+                  Destination
+                </Table.Th>
                 {!isMobile && (
                   <>
-                    <Table.Th>Payment Method</Table.Th>
-                    <Table.Th>Reason for Trip</Table.Th>
+                    <Table.Th style={{ width: "15%" }}>Payment Method</Table.Th>
+                    <Table.Th style={{ width: "15%" }}>
+                      Reason for Trip
+                    </Table.Th>
                   </>
                 )}
               </Table.Tr>
