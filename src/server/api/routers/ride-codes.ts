@@ -87,7 +87,7 @@ export const rideCodesRouter = createTRPCRouter({
             desc(rideCodes.discount),
           )
           .limit(pageSize)
-          .offset((Math.min(pageNum, maxPageNum) - 1) * pageSize)
+          .offset((Math.max(1, Math.min(pageNum, maxPageNum)) - 1) * pageSize)
           .where(
             and(
               eq(rideCodes.active, input.status === RideCodeStatus.ACTIVE),

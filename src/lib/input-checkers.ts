@@ -234,6 +234,11 @@ export const checkPickUpTime = (
   }
 
   const localDateTime = dayjs.tz(input, IANA_TIME_ZONE); //Take the input and add the local time zone to it
+  const localDate = localDateTime.format("YYYY-MM-DD");
+  const localDateOneMonth = dayjs()
+    .tz(IANA_TIME_ZONE)
+    .add(1, "month")
+    .format("YYYY-MM-DD");
 
   if (!localDateTime.isAfter(dayjs().tz(IANA_TIME_ZONE))) {
     //Date is behind current time
@@ -243,10 +248,7 @@ export const checkPickUpTime = (
     };
   }
 
-  const inputAfterOneMonth = !(
-    localDateTime.isBefore(dayjs().tz(IANA_TIME_ZONE).add(1, "month")) ||
-    localDateTime.isSame(dayjs().tz(IANA_TIME_ZONE).add(1, "month"))
-  );
+  const inputAfterOneMonth = localDate > localDateOneMonth;
   if (inputAfterOneMonth) {
     //Given input is outside of acceptable range of one month from current date
     return {

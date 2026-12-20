@@ -383,7 +383,7 @@ export const bookingsRouter = createTRPCRouter({
             .from(bookings)
             .orderBy(...order)
             .limit(pageSize)
-            .offset((Math.min(pageNum, maxPageNum) - 1) * pageSize)
+            .offset((Math.max(1, Math.min(pageNum, maxPageNum)) - 1) * pageSize)
             .where(
               and(
                 eq(bookings.requiresAdjustment, false),
@@ -498,7 +498,7 @@ export const bookingsRouter = createTRPCRouter({
               desc(bookings.id),
             )
             .limit(pageSize)
-            .offset((Math.min(pageNum, maxPageNum) - 1) * pageSize)
+            .offset((Math.max(1, Math.min(pageNum, maxPageNum)) - 1) * pageSize)
             .where(
               and(
                 eq(bookings.status, input.bookingStatus),
@@ -556,7 +556,7 @@ export const bookingsRouter = createTRPCRouter({
             .from(bookings)
             .orderBy(...order)
             .limit(pageSize)
-            .offset((Math.min(pageNum, maxPageNum) - 1) * pageSize)
+            .offset((Math.max(1, Math.min(pageNum, maxPageNum)) - 1) * pageSize)
             .where(
               and(
                 eq(bookings.created_by, ctx.session.user.id),
@@ -1463,6 +1463,16 @@ export const bookingsRouter = createTRPCRouter({
       //------------------
 
       try {
+        const whereCondition =
+          ctx.session.user.role === UserRoles.MEMBER
+            ? and(
+                eq(bookings.id, input.bookingId),
+                eq(bookings.created_by, ctx.session.user.id),
+                eq(bookings.requiresAdjustment, false),
+                eq(bookings.status, BookingStatus.PENDING),
+              )
+            : eq(bookings.id, input.bookingId);
+
         const [result] = await db
           .update(bookings)
           .set({
@@ -1474,7 +1484,7 @@ export const bookingsRouter = createTRPCRouter({
             contactPhone: phoneNumber,
             updatedAt: new Date(),
           })
-          .where(eq(bookings.id, input.bookingId))
+          .where(whereCondition)
           .returning();
 
         if (!result) {

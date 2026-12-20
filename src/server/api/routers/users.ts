@@ -134,7 +134,7 @@ export const usersRouter = createTRPCRouter({
             desc(user.id),
           )
           .limit(pageSize)
-          .offset((Math.min(pageNum, maxPageNum) - 1) * pageSize)
+          .offset((Math.max(1, Math.min(pageNum, maxPageNum)) - 1) * pageSize)
           .where(
             filters === undefined || filters["filter"] === null
               ? undefined

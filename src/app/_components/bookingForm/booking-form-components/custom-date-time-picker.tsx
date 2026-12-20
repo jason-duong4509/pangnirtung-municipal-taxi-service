@@ -162,7 +162,9 @@ export default function CustomDateTimePicker({
     { open: openPickerModal, close: closePickerModal },
   ] = useDisclosure(false);
   const [popoverOpened, setPopoverOpened] = useState(false);
-  const [date, setDate] = useState<string | null>(dayjs().format("YYYY-MM-DD"));
+  const [date, setDate] = useState<string | null>(
+    dayjs().tz(IANA_TIME_ZONE).format("YYYY-MM-DD"),
+  );
   const [time, setTime] = useState("");
   const [inputComponentValue, setInputComponentValue] = useState("");
 
@@ -244,8 +246,11 @@ export default function CustomDateTimePicker({
                 <Text>Select a Date</Text>
               </Group>
               <DatePicker
-                maxDate={dayjs().tz(IANA_TIME_ZONE).add(1, "month").toDate()}
-                minDate={new Date()}
+                maxDate={dayjs()
+                  .tz(IANA_TIME_ZONE)
+                  .add(1, "month")
+                  .format("YYYY-MM-DD")}
+                minDate={dayjs().tz(IANA_TIME_ZONE).format("YYYY-MM-DD")}
                 onChange={setDate}
                 value={date}
               />
@@ -337,7 +342,7 @@ export default function CustomDateTimePicker({
                 onClick={() =>
                   form.setFieldValue(
                     formField,
-                    dayjs().format("YYYY-MM-DD HH:mm:ss"),
+                    dayjs().tz(IANA_TIME_ZONE).format("YYYY-MM-DD HH:mm:ss"),
                   )
                 }
                 p={0}

@@ -458,7 +458,7 @@ export default function DriverPage() {
     <>
       <aside>
         <DriverNotificationBar
-          onAccept={() => setNewPendingTripCount((v) => v - 1)}
+          onAccept={() => setNewPendingTripCount((v) => Math.max(0, v - 1))}
           onNewTrip={() => setNewPendingTripCount((v) => v + 1)}
         />
         <RequestAdjustmentModal

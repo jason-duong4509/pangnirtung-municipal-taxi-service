@@ -59,6 +59,8 @@ export default function RequestAdjustmentModal({
         closeModal();
         onSuccess();
         void utils.bookings.get.invalidate();
+        void utils.bookings.getNextTrip.invalidate();
+        void utils.bookings.getPendingTripCount.invalidate();
         form.reset();
       },
       onError: (error) => {

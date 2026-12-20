@@ -88,7 +88,7 @@ export const issueTagRouter = createTRPCRouter({
             desc(appIssuesTags.id),
           )
           .limit(pageSize)
-          .offset((Math.min(pageNum, maxPageNum) - 1) * pageSize)
+          .offset((Math.max(1, Math.min(pageNum, maxPageNum)) - 1) * pageSize)
           .where(
             filters === undefined || filters["filter"] === null
               ? undefined
@@ -329,6 +329,12 @@ export const issueTagRouter = createTRPCRouter({
             })
             .where(eq(appIssuesTags.id, oldTag.id))
             .returning();
+          if (!updatedTag) {
+            throw new TRPCError({
+              code: "INTERNAL_SERVER_ERROR",
+              message: "Unable to update tag",
+            });
+          }
 
           return updatedTag;
         } else {
