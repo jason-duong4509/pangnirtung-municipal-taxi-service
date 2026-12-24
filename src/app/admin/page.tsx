@@ -7,6 +7,9 @@ import { authClient } from "~/server/better-auth/client";
 import { BookingStatus, RideCodeStatus, UserRoles } from "~/types/types";
 import AddRideCodeModal from "../_components/adminComponents/add-ride-code/add-ride-code-modal";
 import AddUsersModal from "../_components/adminComponents/add-users/add-users-modal";
+import AppIssueTagModal from "../_components/adminComponents/app-issue-tag-modal/app-issue-tag-modal";
+import EditIssueTagAsideBar from "../_components/adminComponents/edit-app-issue-tag/edit-issue-tag-aside-bar";
+import EditIssueTagTable from "../_components/adminComponents/edit-app-issue-tag/edit-issue-tag-table";
 import EditTripsAsideBar from "../_components/adminComponents/edit-trips/edit-trips-aside-bar";
 import EditTripsTable from "../_components/adminComponents/edit-trips/edit-trips-table";
 import EditUsersAsideBar from "../_components/adminComponents/edit-users/edit-users-aside-bar";
@@ -29,6 +32,7 @@ enum PageView { //Enum string values double as app shell header text
   EditUsers = "- Edit Users",
   ViewAppIssues = "- App Issues",
   ViewRideCodes = "- Ride Codes",
+  ViewIssueTags = "- Issue Tags",
 }
 
 export default function AdminPage() {
@@ -58,6 +62,10 @@ export default function AdminPage() {
   const [
     addRideCodeModalOpened,
     { open: openAddRideCodeModal, close: closeAddRideCodeModal },
+  ] = useDisclosure(false);
+  const [
+    addAppIssueTagModalOpened,
+    { open: openAppIssueTagModal, close: closeAppIssueTagModal },
   ] = useDisclosure(false);
   const [issuesTableFilters, setIssuesTableFilters] = useState<string[]>([]);
   const { data: session, isPending } = authClient.useSession();
@@ -141,6 +149,15 @@ export default function AdminPage() {
               table={rideCodeTable}
             />
           )}
+          {pageView === PageView.ViewIssueTags && (
+            <EditIssueTagAsideBar
+              expandAside={expandAside}
+              isSelecting={isSelecting}
+              selectedRows={selectedRowsString}
+              setIsSelecting={setIsSelecting}
+              setSelectedRows={setSelectedRowsString}
+            />
+          )}
         </>
       }
       expandAside={expandAside}
@@ -165,6 +182,10 @@ export default function AdminPage() {
           <AddRideCodeModal
             closeModal={closeAddRideCodeModal}
             modalOpened={addRideCodeModalOpened}
+          />
+          <AppIssueTagModal
+            closeModal={closeAppIssueTagModal}
+            modalOpened={addAppIssueTagModalOpened}
           />
           {pageView === PageView.Trips && (
             <EditTripsTable
@@ -197,6 +218,13 @@ export default function AdminPage() {
               setSelectedRows={setSelectedRowsString}
               setTable={setRideCodeTable}
               table={rideCodeTable}
+            />
+          )}
+          {pageView === PageView.ViewIssueTags && (
+            <EditIssueTagTable
+              isSelecting={isSelecting}
+              selectedRows={selectedRowsString}
+              setSelectedRows={setSelectedRowsString}
             />
           )}
           <InstallPwaPrompt
@@ -261,6 +289,19 @@ export default function AdminPage() {
                 setIsSelecting(false);
               }}
               text={"View App Issues"}
+            />
+            <NavbarOption
+              onClick={() => openAppIssueTagModal()}
+              text={"Add Issue Tag"}
+            />
+            <NavbarOption
+              onClick={() => {
+                setPageView(PageView.ViewIssueTags);
+                setSelectedRows([]);
+                setSelectedRowsString([]);
+                setIsSelecting(false);
+              }}
+              text={"View Issue Tags"}
             />
           </AppShell.Section>
           <AppShell.Section>

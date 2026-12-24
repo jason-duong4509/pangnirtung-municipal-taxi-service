@@ -68,6 +68,15 @@ export default function ViewRideCodesTable({
     filter: { filter: columnFilter, filterKeyword: filterKeyword },
     status: table,
   });
+
+  let maxPageNum = page;
+  if (getRideCodesQuery.data) {
+    const serverMaxPageNum = Math.ceil(
+      getRideCodesQuery.data.total / getRideCodesQuery.data.pageSize,
+    );
+    maxPageNum = Math.min(page, serverMaxPageNum);
+  }
+
   if (
     getRideCodesQuery.data?.total !== undefined &&
     getRideCodesQuery.data.total !== numberOfRows
@@ -254,11 +263,11 @@ export default function ViewRideCodesTable({
           {getRideCodesQuery.isLoading && <TripLoading />}
         </Table.ScrollContainer>
         <Group justify="flex-end">
-          <Text size="sm">{`Showing ${numberOfRows === 0 ? 0 : pageSize * (page - 1) + 1} – ${Math.min(numberOfRows, pageSize * page)} of ${numberOfRows}`}</Text>
+          <Text size="sm">{`Showing ${numberOfRows === 0 ? 0 : pageSize * (maxPageNum - 1) + 1} – ${Math.min(numberOfRows, pageSize * maxPageNum)} of ${numberOfRows}`}</Text>
           <Pagination
             onChange={setPage}
             total={pageSize > 0 ? Math.ceil(numberOfRows / pageSize) : 1}
-            value={page}
+            value={maxPageNum}
             withPages={false}
           />
         </Group>

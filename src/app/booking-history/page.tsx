@@ -21,9 +21,10 @@ import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import {
   CarProfileIcon,
   CheckCircleIcon,
-  CheckFatIcon,
   ClockIcon,
   HouseIcon,
+  SelectionIcon,
+  SelectionSlashIcon,
   TrashIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
@@ -171,6 +172,15 @@ export default function BookingHistoryPage() {
     pageNumber: page < 1 ? 1 : page,
     bookingStatus: table,
   });
+
+  let maxPageNum = page;
+  if (getBookingsQuery.data) {
+    const serverMaxPageNum = Math.ceil(
+      getBookingsQuery.data.total / getBookingsQuery.data.pageSize,
+    );
+    maxPageNum = Math.min(page, serverMaxPageNum);
+  }
+
   if (
     getBookingsQuery.data?.total !== undefined &&
     getBookingsQuery.data.total !== numberOfRows
@@ -572,8 +582,8 @@ export default function BookingHistoryPage() {
                       setAlertBodyComponent(
                         <>
                           <Text>
-                            A refund will be provided to trips that are still
-                            pending
+                            No charges will be made to trips that are cancelled
+                            while pending
                           </Text>
                           <Text>This action cannot be undone!</Text>
                         </>,
@@ -592,8 +602,13 @@ export default function BookingHistoryPage() {
                   }}
                   variant="outline"
                 >
-                  {!isDeleting && <TrashIcon size={19} />}
-                  {isDeleting && <CheckFatIcon size={19} />}
+                  {!isDeleting && <SelectionIcon size={19} />}
+                  {isDeleting && selectedRows.length === 0 && (
+                    <SelectionSlashIcon size={19} />
+                  )}
+                  {isDeleting && selectedRows.length !== 0 && (
+                    <TrashIcon size={19} />
+                  )}
                 </ActionIcon>
               </Group>
             </Group>
@@ -633,11 +648,11 @@ export default function BookingHistoryPage() {
               )}
             </Table.ScrollContainer>
             <Group justify="flex-end">
-              <Text size="sm">{`Showing ${numberOfRows === 0 ? 0 : pageSize * (page - 1) + 1} – ${Math.min(numberOfRows, pageSize * page)} of ${numberOfRows}`}</Text>
+              <Text size="sm">{`Showing ${numberOfRows === 0 ? 0 : pageSize * (maxPageNum - 1) + 1} – ${Math.min(numberOfRows, pageSize * maxPageNum)} of ${numberOfRows}`}</Text>
               <Pagination
                 onChange={setPage}
                 total={pageSize > 0 ? Math.ceil(numberOfRows / pageSize) : 1}
-                value={page}
+                value={maxPageNum}
                 withPages={false}
               />
             </Group>

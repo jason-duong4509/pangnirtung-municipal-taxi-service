@@ -77,19 +77,11 @@ export const usersRouter = createTRPCRouter({
       }
 
       try {
-        const pageSize = 30; //hardcoded limit for this query
-        const result = await db
-          .select()
+        const numberOfRows = await db
+          .select({
+            count: count(),
+          })
           .from(user)
-          .innerJoin(profile, eq(user.id, profile.belongsTo))
-          .orderBy(
-            desc(user.updatedAt),
-            asc(user.name),
-            asc(user.role),
-            desc(user.id),
-          )
-          .limit(pageSize)
-          .offset((pageNum - 1) * pageSize)
           .where(
             filters === undefined || filters["filter"] === null
               ? undefined
@@ -128,11 +120,21 @@ export const usersRouter = createTRPCRouter({
                       : undefined,
           );
 
-        const numberOfRows = await db
-          .select({
-            count: count(),
-          })
+        const pageSize = 30; //hardcoded limit for this query
+        const maxPageNum = Math.ceil((numberOfRows[0]?.count ?? 0) / pageSize);
+
+        const result = await db
+          .select()
           .from(user)
+          .innerJoin(profile, eq(user.id, profile.belongsTo))
+          .orderBy(
+            desc(user.updatedAt),
+            asc(user.name),
+            asc(user.role),
+            desc(user.id),
+          )
+          .limit(pageSize)
+          .offset((Math.max(1, Math.min(pageNum, maxPageNum)) - 1) * pageSize)
           .where(
             filters === undefined || filters["filter"] === null
               ? undefined
@@ -446,6 +448,33 @@ export const usersRouter = createTRPCRouter({
         });
       }
     }),
+  getDriverPhone: protectedProcedure.query(async ({ ctx }) => {
+    if (ctx.session.user.role !== UserRoles.MEMBER) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Only members can do this",
+      });
+    }
+
+    try {
+      const result = await db
+        .select({ phoneNumber: user.phoneNumber })
+        .from(user)
+        .where(eq(user.role, UserRoles.DRIVER))
+        .limit(1);
+
+      return result;
+    } catch (error) {
+      if (error instanceof TRPCError) {
+        throw error;
+      }
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to get driver's phone number",
+        cause: error,
+      });
+    }
+  }),
   getSelf: protectedProcedure.query(async ({ ctx }) => {
     try {
       const result = await db
@@ -720,4 +749,42 @@ export const usersRouter = createTRPCRouter({
         });
       }
     }),
+  disableNotificationPrompt: protectedProcedure.mutation(async ({ ctx }) => {
+    if (ctx.session.user.role !== UserRoles.MEMBER) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Not allowed to do this",
+      });
+    }
+
+    if (!ctx.session.user.allowEnableNotificationPrompt) {
+      return;
+    }
+
+    try {
+      const [result] = await db
+        .update(user)
+        .set({
+          allowEnableNotificationPrompt: false,
+          updatedAt: new Date(),
+        })
+        .where(eq(user.id, ctx.session.user.id))
+        .returning();
+      if (!result) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to update user record",
+        });
+      }
+    } catch (error) {
+      if (error instanceof TRPCError) {
+        throw error;
+      }
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to disable notification prompt",
+        cause: error,
+      });
+    }
+  }),
 });

@@ -57,17 +57,11 @@ export const rideCodesRouter = createTRPCRouter({
       }
 
       try {
-        const pageSize = 30; //hardcoded limit for this query
-        const result = await db
-          .select()
+        const numberOfRows = await db
+          .select({
+            count: count(),
+          })
           .from(rideCodes)
-          .orderBy(
-            desc(rideCodes.updatedAt),
-            asc(rideCodes.code),
-            desc(rideCodes.discount),
-          )
-          .limit(pageSize)
-          .offset((pageNum - 1) * pageSize)
           .where(
             and(
               eq(rideCodes.active, input.status === RideCodeStatus.ACTIVE),
@@ -81,11 +75,19 @@ export const rideCodesRouter = createTRPCRouter({
             ),
           );
 
-        const numberOfRows = await db
-          .select({
-            count: count(),
-          })
+        const pageSize = 30; //hardcoded limit for this query
+        const maxPageNum = Math.ceil((numberOfRows[0]?.count ?? 0) / pageSize);
+
+        const result = await db
+          .select()
           .from(rideCodes)
+          .orderBy(
+            desc(rideCodes.updatedAt),
+            asc(rideCodes.code),
+            desc(rideCodes.discount),
+          )
+          .limit(pageSize)
+          .offset((Math.max(1, Math.min(pageNum, maxPageNum)) - 1) * pageSize)
           .where(
             and(
               eq(rideCodes.active, input.status === RideCodeStatus.ACTIVE),

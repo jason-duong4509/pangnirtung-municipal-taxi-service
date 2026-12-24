@@ -112,6 +112,12 @@ export const auth = betterAuth({
         input: false,
         returned: true,
       },
+      allowEnableNotificationPrompt: {
+        type: "boolean",
+        required: false,
+        input: false,
+        returned: true,
+      },
     },
   },
 });

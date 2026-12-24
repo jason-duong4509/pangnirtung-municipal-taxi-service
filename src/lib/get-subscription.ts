@@ -13,7 +13,11 @@ export async function getNotificationSubscription() {
 
   const permission = await Notification.requestPermission();
 
-  if (permission !== "granted") {
+  if (permission === "default") {
+    return null;
+  }
+
+  if (permission === "denied") {
     throw new Error("User denied notifications");
   }
 

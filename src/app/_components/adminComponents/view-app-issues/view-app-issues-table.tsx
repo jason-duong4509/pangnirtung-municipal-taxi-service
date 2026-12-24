@@ -23,7 +23,6 @@ import {
 import { dbTimeToPrettyString } from "~/lib/helpers";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import { api } from "~/trpc/react";
-import { ReportAppIssueChipTypes } from "~/types/types";
 import TripLoading from "../../common/trips/trip-loading";
 import ViewAppIssuesDrawer from "./view-app-issues-drawer";
 
@@ -49,11 +48,23 @@ export default function ViewAppIssuesTable({
   const [pageSize, setPageSize] = useState(0);
 
   let issuesList = [] as JSX.Element[];
+  let tags = [] as { name: string; color: string }[];
+
+  const getTagsQuery = api.issueTag.getList.useQuery();
 
   const getIssuesQuery = api.reportApp.get.useQuery({
     pageNumber: page < 1 ? 1 : page,
     filters: issueFilters,
   });
+
+  let maxPageNum = page;
+  if (getIssuesQuery.data) {
+    const serverMaxPageNum = Math.ceil(
+      getIssuesQuery.data.total / getIssuesQuery.data.pageSize,
+    );
+    maxPageNum = Math.min(page, serverMaxPageNum);
+  }
+
   if (
     getIssuesQuery.data?.total !== undefined &&
     getIssuesQuery.data.total !== numberOfRows
@@ -90,23 +101,37 @@ export default function ViewAppIssuesTable({
     }
   }, [getIssuesQuery.error, getIssuesQuery.isLoading]);
 
+  useEffect(() => {
+    if (!getTagsQuery.isLoading && getTagsQuery.error) {
+      showNotifications.error(
+        getTagsQuery.error.message ??
+          "An error occurred while fetching issue tags",
+      );
+    }
+  }, [getTagsQuery.error, getTagsQuery.isLoading]);
+
+  if (!getTagsQuery.isLoading && getTagsQuery.data) {
+    for (const tag of getTagsQuery.data) {
+      tags = [
+        ...tags,
+        {
+          name: tag.name,
+          color: tag.colorHex,
+        },
+      ];
+    }
+  }
+
   if (!getIssuesQuery.isLoading && getIssuesQuery.data) {
     //For each issue, make a jsx element for it
     for (const issue of getIssuesQuery.data.data) {
       const tagsList = issue.appIssuesHasTags;
       let badges = [] as JSX.Element[];
       for (const tag of tagsList) {
-        const tagInfo = ReportAppIssueChipTypes.filter(
-          (tagType) => tagType.label === tag.appIssuesTags.name,
-        );
-        if (tagInfo.length !== 1) {
-          //Should only have one returned tag
-          continue; //Skip this one if otherwise
-        }
         badges = [
           ...badges,
-          <Badge color={tagInfo[0]!.chip_color} key={tagInfo[0]!.label}>
-            {tagInfo[0]!.label}
+          <Badge color={tag.appIssuesTags.colorHex} key={tag.appIssuesTags.id}>
+            {tag.appIssuesTags.name}
           </Badge>,
         ];
       }
@@ -215,11 +240,11 @@ export default function ViewAppIssuesTable({
           {getIssuesQuery.isLoading && <TripLoading />}
         </Table.ScrollContainer>
         <Group justify="flex-end">
-          <Text size="sm">{`Showing ${numberOfRows === 0 ? 0 : pageSize * (page - 1) + 1} – ${Math.min(numberOfRows, pageSize * page)} of ${numberOfRows}`}</Text>
+          <Text size="sm">{`Showing ${numberOfRows === 0 ? 0 : pageSize * (maxPageNum - 1) + 1} – ${Math.min(numberOfRows, pageSize * maxPageNum)} of ${numberOfRows}`}</Text>
           <Pagination
             onChange={setPage}
             total={pageSize > 0 ? Math.ceil(numberOfRows / pageSize) : 1}
-            value={page}
+            value={maxPageNum}
             withPages={false}
           />
         </Group>
