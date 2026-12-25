@@ -175,6 +175,7 @@ export default function BookingFormFull({
       setIsLoading(false);
       form.reset();
       void utils.bookings.get.invalidate();
+      void utils.bookings.getPendingTripCount.invalidate();
     },
     onError: (error) => {
       showNotifications.error(error.message);

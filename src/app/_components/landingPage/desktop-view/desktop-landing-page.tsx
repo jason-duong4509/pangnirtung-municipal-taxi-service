@@ -41,6 +41,10 @@ export default function DesktopLandingPage({
   const [nextTripBtn, setNextTripBtn] = useState<HTMLButtonElement | null>(
     null,
   );
+  const currentlyUsingPWA =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone ===
+      true;
 
   if (!isPending && firstRender) {
     setFirstRender(false);
@@ -135,24 +139,26 @@ export default function DesktopLandingPage({
               isMobile={false}
               openLoginModal={openLoginModal}
             />
-            <Button
-              aria-label="Download PWA button"
-              c={"black"}
-              color={"customWhite"}
-              onClick={() => {
-                if (session) {
-                  openPwaModal();
-                } else {
-                  openLoginModal();
-                }
-              }}
-              radius={"lg"}
-              rightSection={<CloudArrowDownIcon size={20} />}
-              size="xs"
-              type="button"
-            >
-              Download the App
-            </Button>
+            {!currentlyUsingPWA && (
+              <Button
+                aria-label="Download PWA button"
+                c={"black"}
+                color={"customWhite"}
+                onClick={() => {
+                  if (session) {
+                    openPwaModal();
+                  } else {
+                    openLoginModal();
+                  }
+                }}
+                radius={"lg"}
+                rightSection={<CloudArrowDownIcon size={20} />}
+                size="xs"
+                type="button"
+              >
+                Download the App
+              </Button>
+            )}
             <Button
               c={"black"}
               color={"customWhite"}

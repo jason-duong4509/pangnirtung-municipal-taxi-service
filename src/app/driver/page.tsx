@@ -131,11 +131,16 @@ export default function DriverPage() {
   const [numberOfRows, setNumberOfRows] = useState(0);
   const [pageSize, setPageSize] = useState(0);
   const [newPendingTripCount, setNewPendingTripCount] = useState(0);
-  const [
-    bookingDrawerOpened,
-    { open: openBookingDrawer, close: closeBookingDrawer },
-  ] = useDisclosure(false);
   const utils = api.useUtils();
+  const [currentlyUsingPWA, setCurrentlyUsingPWA] = useState(false);
+
+  useEffect(() => {
+    const usingPwa =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone ===
+        true;
+    setCurrentlyUsingPWA(usingPwa);
+  }, []);
 
   useEffect(() => {
     if (session && session.user.role === UserRoles.DRIVER && showLoadingUI) {
@@ -536,7 +541,7 @@ export default function DriverPage() {
             )}
             <Stack bottom={"0%"} flex={1} justify="flex-end" pos={"sticky"}>
               <Group bg={"primaryColor"} grow py={"md"}>
-                {viewAcceptedTrips && (
+                {drawerContents?.status === BookingStatus.IN_PROGRESS && (
                   <Button
                     c={"black"}
                     color="buttonColor"
@@ -563,7 +568,7 @@ export default function DriverPage() {
                     Cancel Trip
                   </Button>
                 )}
-                {viewPendingTrips && (
+                {drawerContents?.status === BookingStatus.PENDING && (
                   <Button
                     c={"black"}
                     color="buttonColor"
@@ -585,7 +590,7 @@ export default function DriverPage() {
                   onClick={() => {
                     openAlertModal();
                     setAlertBodyComponent(<Text>Are you sure?</Text>);
-                    if (viewAcceptedTrips) {
+                    if (drawerContents?.status === BookingStatus.IN_PROGRESS) {
                       setAlertTitleText("Complete trip");
                       setOnModalSubmit(() => () => {
                         if (isMutatingRef.current) {
@@ -616,7 +621,9 @@ export default function DriverPage() {
                   type="button"
                   variant="filled"
                 >
-                  {viewAcceptedTrips ? "Complete Trip" : "Accept Trip"}
+                  {drawerContents?.status === BookingStatus.IN_PROGRESS
+                    ? "Complete Trip"
+                    : "Accept Trip"}
                 </Button>
               </Group>
             </Stack>
@@ -741,21 +748,30 @@ export default function DriverPage() {
           expandAside={expandAside}
           headerComponents={
             <Group flex={1} justify="flex-end">
-              <BookingsDrawer
-                closeDrawer={closeBookingDrawer}
-                drawerContents={
-                  getNextTripQuery.data === null
-                    ? undefined
-                    : getNextTripQuery.data
-                }
-                drawerOpened={bookingDrawerOpened}
-              />
               <Button
                 c={"black"}
                 color="buttonColor"
                 onClick={() => {
                   if (getNextTripQuery.data) {
-                    openBookingDrawer();
+                    const booking = getNextTripQuery.data;
+
+                    form.setValues({
+                      pickupTime: booking.pickupTime,
+                      pickupAddr: booking.pickupAddr,
+                      destAddr: booking.destAddr,
+                      name: booking.name,
+                      reasonForTrip: booking.tripReason,
+                      paymentMethod: formatString(booking.paymentMethod),
+                      id: booking.id,
+                      createdAt: booking.createdAt,
+                      updatedAt: booking.updatedAt,
+                      verificationRequested: booking.requestVerification,
+                      phoneNumber: booking.contactPhone,
+                      bookingType: booking.bookingType,
+                    });
+
+                    setDrawerContents(booking);
+                    openDrawer();
                   }
                 }}
                 p={0}
@@ -1002,10 +1018,12 @@ export default function DriverPage() {
                   onClick={openReportApp}
                   text={"Report App Issue"}
                 />
-                <NavbarOption
-                  onClick={() => openPwaModal()}
-                  text={"Download PWA App"}
-                />
+                {!currentlyUsingPWA && (
+                  <NavbarOption
+                    onClick={() => openPwaModal()}
+                    text={"Download PWA App"}
+                  />
+                )}
               </AppShell.Section>
             </Stack>
           }

@@ -44,6 +44,10 @@ export default function MobileLandingPage({
   const [nextTripBtn, setNextTripBtn] = useState<HTMLButtonElement | null>(
     null,
   );
+  const currentlyUsingPWA =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone ===
+      true;
 
   if (!isPending && firstRender) {
     setFirstRender(false);
@@ -154,23 +158,25 @@ export default function MobileLandingPage({
             pr={"lg"}
           >
             <CallDriverButton isMobile openLoginModal={openLoginModal} />
-            <Button
-              aria-label="Download PWA button"
-              c={"black"}
-              color={"buttonColor"}
-              onClick={() => {
-                if (session) {
-                  openPwaModal();
-                } else {
-                  openLoginModal();
-                }
-              }}
-              radius={"lg"}
-              size="xs"
-              type="button"
-            >
-              <CloudArrowDownIcon size={20} />
-            </Button>
+            {!currentlyUsingPWA && (
+              <Button
+                aria-label="Download PWA button"
+                c={"black"}
+                color={"buttonColor"}
+                onClick={() => {
+                  if (session) {
+                    openPwaModal();
+                  } else {
+                    openLoginModal();
+                  }
+                }}
+                radius={"lg"}
+                size="xs"
+                type="button"
+              >
+                <CloudArrowDownIcon size={20} />
+              </Button>
+            )}
             <Button
               aria-label={session ? "Logout" : "Login"}
               c={"black"}
