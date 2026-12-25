@@ -1072,7 +1072,7 @@ export default function BookingForm({
                   }}
                   type="button"
                 >
-                  View and Edit Trip
+                  View Trip
                 </Button>
                 <Button
                   c={"black"}
@@ -1080,7 +1080,7 @@ export default function BookingForm({
                   onClick={() => openRideReviewModal()}
                   type="button"
                 >
-                  Add a Ride Review
+                  Add Review
                 </Button>
               </Group>
             </Stack>

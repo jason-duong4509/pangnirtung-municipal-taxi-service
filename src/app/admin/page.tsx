@@ -78,6 +78,15 @@ export default function AdminPage() {
   const [rideCodeTable, setRideCodeTable] = useState<RideCodeStatus>(
     RideCodeStatus.ACTIVE,
   );
+  const [currentlyUsingPWA, setCurrentlyUsingPWA] = useState(false);
+
+  useEffect(() => {
+    const usingPwa =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone ===
+        true;
+    setCurrentlyUsingPWA(usingPwa);
+  }, []);
 
   if (
     pageView === PageView.Trips &&
@@ -318,10 +327,12 @@ export default function AdminPage() {
               onClick={() => openReportAppModal()}
               text={"Report App Issue"}
             />
-            <NavbarOption
-              onClick={() => openPwaModal()}
-              text={"Download PWA App"}
-            />
+            {!currentlyUsingPWA && (
+              <NavbarOption
+                onClick={() => openPwaModal()}
+                text={"Download PWA App"}
+              />
+            )}
           </AppShell.Section>
         </Stack>
       }
