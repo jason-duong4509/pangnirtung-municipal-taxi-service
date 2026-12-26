@@ -39,6 +39,11 @@ const CreditCardPayment = ({
   const elements = useElements();
   const [isLoading, setIsLoading] = useState(false);
 
+  const getUsersQuery = api.users.getSelf.useQuery(undefined, {
+    //Forces manual fetching
+    enabled: false,
+  });
+
   const handleSubmit = async (event: React.SubmitEvent) => {
     event.preventDefault();
     if (!stripe || !elements || isLoading) {
@@ -74,6 +79,7 @@ const CreditCardPayment = ({
 
     showNotifications.success("Payment successfully processed");
     onPaymentSuccess();
+    getUsersQuery.refetch();
     setIsLoading(false);
   };
 
