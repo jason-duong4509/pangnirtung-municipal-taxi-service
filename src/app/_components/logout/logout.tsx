@@ -23,22 +23,17 @@ export default function LogOutModal({
   opened: boolean;
   onClose: () => void;
 }) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const [isMutating, setIsMutating] = useState(false);
-  const { refetch } = authClient.useSession();
 
   const logOut = async () => {
     setIsMutating(true);
-    const result = await authClient.signOut({
+    await authClient.signOut({
       fetchOptions: {
         onSuccess: () => {
           showNotifications.success("Log out successful");
           onClose();
           setIsMutating(false);
-          router.replace("/");
-          router.refresh();
-          refetch();
+          window.location.replace("/");
         },
         onError: (ctx: ErrorContext) => {
           showNotifications.error(ctx.error.message);
@@ -46,10 +41,6 @@ export default function LogOutModal({
         },
       },
     });
-    if (result.data?.success) {
-      //logged out successfully
-      queryClient.clear();
-    }
   };
 
   return (

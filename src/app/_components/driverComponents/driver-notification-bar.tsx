@@ -379,6 +379,7 @@ export default function DriverNotificationBar({
         autoClose: 30000, //30 seconds
         color: notificationColor,
       });
+      void utils.bookings.get.invalidate();
     }
   }, [
     notificationBody,
@@ -386,6 +387,7 @@ export default function DriverNotificationBar({
     openAlertModal,
     closeAlertModal,
     bookingData,
+    utils.bookings.get.invalidate,
   ]);
 
   useEffect(() => {
