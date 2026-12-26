@@ -1039,7 +1039,7 @@ export default function BookingForm({
                 <Button
                   c={"black"}
                   fw={"normal"}
-                  onClick={() => window.location.reload()}
+                  onClick={() => window.location.replace("/")}
                   p={0}
                   size="compact-sm"
                   style={{ textDecoration: "underline" }}
