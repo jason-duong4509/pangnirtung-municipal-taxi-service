@@ -25,7 +25,7 @@ export const BOOKING_COSTS = {
   out_of_town: 25,
 };
 
-export const RIDE_CREDIT_COST = 12;
+export const RIDE_CREDIT_COST = 10;
 export const MAX_NUMBER_OF_RIDES_BOUGHT_PER_PURCHASE = 10;
 export const REPORT_APP_TAG_MAX_COUNT = 1000; //how many tags can exist at a time
 

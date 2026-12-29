@@ -6,7 +6,7 @@ import type { RouterOutputs } from "~/server/api/root";
 import { api } from "~/trpc/react";
 import AlertPopup from "../common/alert/alert";
 
-type usersRequestingResidency =
+type usersRequestingSeniority =
   RouterOutputs["bookings"]["complete"]["requestedVerification"];
 type usersPaidWithCash = RouterOutputs["bookings"]["complete"]["paidWithCash"];
 
@@ -16,15 +16,15 @@ export default function ConfirmExtraInfoModal({
   modalOpened,
   closeModal,
 }: {
-  data: usersRequestingResidency | usersPaidWithCash;
-  dataType: "users_requesting_residency" | "users_paid_with_cash";
+  data: usersRequestingSeniority | usersPaidWithCash;
+  dataType: "users_requesting_seniority" | "users_paid_with_cash";
   modalOpened: boolean;
   closeModal: () => void;
 }) {
   const [selectedRows, setSelectedRows] = useState<number[]>([]); //Each element is a booking's ID
   const [isMutating, setIsMutating] = useState(false);
 
-  const verifyResidentMutation = api.profile.verifyResident.useMutation({
+  const verifySeniorMutation = api.profile.verifySenior.useMutation({
     onSuccess: () => {
       showNotifications.success("Verification successful");
       setIsMutating(false);
@@ -110,8 +110,8 @@ export default function ConfirmExtraInfoModal({
     }
     setIsMutating(true);
 
-    if (dataType === "users_requesting_residency") {
-      verifyResidentMutation.mutate({
+    if (dataType === "users_requesting_seniority") {
+      verifySeniorMutation.mutate({
         bookingIds: selectedRows,
       });
     } else if (dataType === "users_paid_with_cash") {
@@ -131,9 +131,9 @@ export default function ConfirmExtraInfoModal({
               Select which users to verify their cash payment below
             </Text>
           )}
-          {dataType === "users_requesting_residency" && (
+          {dataType === "users_requesting_seniority" && (
             <Text>
-              The following trips marked for completion also requested resident
+              The following trips marked for completion also requested senior
               verification. Select which users to verify below
             </Text>
           )}
@@ -157,8 +157,8 @@ export default function ConfirmExtraInfoModal({
       modalOpened={modalOpened}
       onConfirm={() => handleVerifyMutation()}
       titleText={
-        dataType === "users_requesting_residency"
-          ? "Confirm Residency"
+        dataType === "users_requesting_seniority"
+          ? "Confirm Seniority"
           : "Confirm Cash Payment"
       }
     />

@@ -59,7 +59,7 @@ export const paymentRouter = createTRPCRouter({
 
       const [profileData] = await db
         .select({
-          isResident: profile.isResident,
+          isSenior: profile.isSenior,
           numberOfRides: profile.numberOfRides,
         })
         .from(profile)
@@ -71,7 +71,7 @@ export const paymentRouter = createTRPCRouter({
           message: "Profile data does not exist for user",
         });
       } else if (
-        !profileData.isResident ||
+        !profileData.isSenior ||
         returnedUser.role !== UserRoles.MEMBER
       ) {
         throw new TRPCError({

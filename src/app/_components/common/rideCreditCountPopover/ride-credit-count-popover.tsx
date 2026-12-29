@@ -20,8 +20,8 @@ export default function RideCreditCountPopover({
   const rideCredits = getUserDataQuery.data
     ? getUserDataQuery.data[0]?.profile.numberOfRides
     : undefined;
-  const isResident = getUserDataQuery.data
-    ? getUserDataQuery.data[0]?.profile.isResident
+  const isSenior = getUserDataQuery.data
+    ? getUserDataQuery.data[0]?.profile.isSenior
     : undefined;
 
   useEffect(() => {
@@ -62,13 +62,13 @@ export default function RideCreditCountPopover({
             </Text>
           </Group>
           <Button
-            c={isResident ? "black" : undefined}
+            c={isSenior ? "black" : undefined}
             color="buttonColor"
-            disabled={!isResident}
+            disabled={!isSenior}
             onClick={() => router.push("/buy-rides")}
             type="button"
           >
-            Buy More{!isResident ? " (Residents only)" : ""}
+            Buy More{!isSenior ? " (Seniors only)" : ""}
           </Button>
         </Stack>
       </Popover.Dropdown>

@@ -178,7 +178,7 @@ export const profile = pgTable(
   "profile",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    isResident: boolean("is_resident").notNull().default(false),
+    isSenior: boolean("is_senior").notNull().default(false),
     numberOfRides: integer("number_of_rides").notNull().default(0),
     belongsTo: text("belongs_to")
       .notNull()

@@ -803,7 +803,7 @@ export const bookingsRouter = createTRPCRouter({
         const result = await db.transaction(async (tx) => {
           const [userProfile] = await tx
             .select({
-              isResident: profile.isResident,
+              isSenior: profile.isSenior,
               numberOfRides: profile.numberOfRides,
             })
             .from(profile)
@@ -912,7 +912,7 @@ export const bookingsRouter = createTRPCRouter({
               paymentMethod: paymentMethod,
               reminders: true,
               created_by: ctx.session.user.id,
-              requestVerification: userProfile.isResident
+              requestVerification: userProfile.isSenior
                 ? false
                 : input.requestVerification,
               contactEmail: email === "" ? null : email,

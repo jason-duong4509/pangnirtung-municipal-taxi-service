@@ -30,7 +30,7 @@ import EditUsersDrawer from "./edit-users-drawer";
 enum TableColumnNames {
   ACCOUNT_NAME = "Name On Account",
   PHONE_NUM = "Primary Phone Number",
-  RESIDENT = "Resident?",
+  SENIOR = "Senior?",
   USER_ROLE = "User Role",
 }
 
@@ -168,7 +168,7 @@ export default function EditUsersTable({
           </Table.Td>
           <Table.Td>{user.phoneNumber}</Table.Td>
           {!isSuperSmall && (
-            <Table.Td>{profile.isResident ? "Yes" : "No"}</Table.Td>
+            <Table.Td>{profile.isSenior ? "Yes" : "No"}</Table.Td>
           )}
           {!isPhone && <Table.Td>{user.role}</Table.Td>}
         </Table.Tr>
@@ -193,7 +193,7 @@ export default function EditUsersTable({
               data={[
                 TableColumnNames.ACCOUNT_NAME,
                 TableColumnNames.PHONE_NUM,
-                TableColumnNames.RESIDENT,
+                TableColumnNames.SENIOR,
                 TableColumnNames.USER_ROLE,
               ]}
               onChange={(value) => {
@@ -224,9 +224,9 @@ export default function EditUsersTable({
                 value={filterKeyword}
               />
             )}
-            {columnFilter === TableColumnNames.RESIDENT && (
+            {columnFilter === TableColumnNames.SENIOR && (
               <Select
-                aria-label="Is Resident Selection Menu"
+                aria-label="Is Senior Selection Menu"
                 data={["Yes", "No"]}
                 onChange={(value) => {
                   if (value) {
@@ -259,7 +259,7 @@ export default function EditUsersTable({
                 {isSelecting && <Table.Th></Table.Th>}
                 <Table.Th>Name On Account</Table.Th>
                 <Table.Th>Primary Phone Number</Table.Th>
-                {!isSuperSmall && <Table.Th>Resident?</Table.Th>}
+                {!isSuperSmall && <Table.Th>Senior?</Table.Th>}
                 {!isPhone && <Table.Th>User Role</Table.Th>}
               </Table.Tr>
             </Table.Thead>

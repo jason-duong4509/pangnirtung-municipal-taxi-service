@@ -162,7 +162,7 @@ const ShopItem = ({ numberOfRidesOwned }: { numberOfRidesOwned: number }) => {
 
           <Group justify="space-between" mb="xs" mt="md">
             <Text fw={500}>Ride</Text>
-            <Badge color="pink">Residents Only</Badge>
+            <Badge color="pink">Seniors Only</Badge>
           </Group>
 
           <Text c="dimmed" size="sm">
@@ -218,8 +218,8 @@ export default function BuyRidesPage() {
       getUsersQuery.data &&
       getUsersQuery.data[0]
     ) {
-      const notAResident = !getUsersQuery.data[0].profile.isResident;
-      if (notAResident) {
+      const notASenior = !getUsersQuery.data[0].profile.isSenior;
+      if (notASenior) {
         router.replace("/");
       } else {
         setShowLoadingUI(false);

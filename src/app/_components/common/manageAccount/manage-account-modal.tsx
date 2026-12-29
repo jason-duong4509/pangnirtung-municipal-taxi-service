@@ -130,7 +130,7 @@ export default function ManageAccountModal({
     name: string;
     email: string;
     role: UserRoles | undefined;
-    isResident: boolean | undefined;
+    isSenior: boolean | undefined;
     numberOfRides: number;
   }>({
     mode: "uncontrolled",
@@ -139,7 +139,7 @@ export default function ManageAccountModal({
       name: "",
       email: "",
       role: undefined,
-      isResident: undefined,
+      isSenior: undefined,
       numberOfRides: 0,
     },
 
@@ -189,14 +189,14 @@ export default function ManageAccountModal({
         name: user.name === "no-name-given.pang" ? "" : user.name,
         email: user.email.includes("@no-email-given.pang") ? "" : user.email,
         role: user.role,
-        isResident: profile.isResident,
+        isSenior: profile.isSenior,
         numberOfRides: profile.numberOfRides,
       });
       form.setValues({
         name: user.name === "no-name-given.pang" ? "" : user.name,
         email: user.email.includes("@no-email-given.pang") ? "" : user.email,
         role: user.role,
-        isResident: profile.isResident,
+        isSenior: profile.isSenior,
         numberOfRides: profile.numberOfRides,
       });
       phoneForm.setInitialValues({
@@ -270,7 +270,7 @@ export default function ManageAccountModal({
       id: "about_you",
       icon: <UserIcon size={20} />,
       label: "About You",
-      description: "Name, residency status, and user role",
+      description: "Name, seniority status, and user role",
       content: (
         <Stack>
           <TextInput
@@ -287,11 +287,9 @@ export default function ManageAccountModal({
           <Flex direction={isPhone ? "column" : "row"} gap={"md"}>
             <TextInput
               flex={1}
-              label={"Residency Status"}
+              label={"Seniority Status"}
               readOnly
-              value={
-                form.getValues().isResident ? "Resident" : "Not a Resident"
-              }
+              value={form.getValues().isSenior ? "Senior" : "Not a Senior"}
               variant="unstyled"
             />
             <TextInput
@@ -421,14 +419,14 @@ export default function ManageAccountModal({
               <Button
                 c={"black"}
                 color="buttonColor"
-                disabled={!form.getValues().isResident}
+                disabled={!form.getValues().isSenior}
                 onClick={() => router.push("/buy-rides")}
                 size="compact-sm"
                 type="button"
                 variant="filled"
               >
-                {form.getValues().isResident && "Buy More Rides"}
-                {!form.getValues().isResident && "Residents Only"}
+                {form.getValues().isSenior && "Buy More Rides"}
+                {!form.getValues().isSenior && "Seniors Only"}
               </Button>
             </Stack>
           </Flex>

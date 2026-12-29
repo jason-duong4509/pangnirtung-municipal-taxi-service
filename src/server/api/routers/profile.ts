@@ -8,7 +8,7 @@ import { PaymentMethods, UserRoles } from "~/types/types";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 export const profileRouter = createTRPCRouter({
-  verifyResident: protectedProcedure
+  verifySenior: protectedProcedure
     .input(
       z.object({
         bookingIds: z.array(z.number()),
@@ -21,7 +21,7 @@ export const profileRouter = createTRPCRouter({
       ) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "Not allowed to verify an account's residency",
+          message: "Not allowed to verify an account's seniority",
         });
       }
 
@@ -67,7 +67,7 @@ export const profileRouter = createTRPCRouter({
           const updatedUsers = await tx
             .update(profile)
             .set({
-              isResident: true,
+              isSenior: true,
             })
             .where(inArray(profile.belongsTo, userIdList))
             .returning();
@@ -79,7 +79,7 @@ export const profileRouter = createTRPCRouter({
 
             throw new TRPCError({
               code: "INTERNAL_SERVER_ERROR",
-              message: `Unable to verify residency for users: ${missingIdsList}`,
+              message: `Unable to verify seniority for users: ${missingIdsList}`,
             });
           }
         });
@@ -89,7 +89,7 @@ export const profileRouter = createTRPCRouter({
         }
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to verify residency",
+          message: "Failed to verify seniority",
           cause: error,
         });
       }

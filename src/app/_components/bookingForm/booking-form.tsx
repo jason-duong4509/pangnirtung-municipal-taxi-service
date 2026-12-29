@@ -714,15 +714,15 @@ export default function BookingForm({
               </Grid.Col>
             </Grid>
             {getUserQuery.data &&
-              getUserQuery.data[0]?.profile.isResident === false && (
+              getUserQuery.data[0]?.profile.isSenior === false && (
                 <Grid gutter={0}>
                   <Grid.Col span={6}>
-                    <Text>Request Resident Verification?</Text>
+                    <Text>Request Senior Verification?</Text>
                   </Grid.Col>
                   <Grid.Col span={6}>
                     <MantineProvider theme={{ cursorType: "pointer" }}>
                       <Checkbox
-                        aria-label="Request to undergo resident verification"
+                        aria-label="Request to undergo senior verification"
                         color="buttonColor"
                         key={bookingForm.key("requestVerification")}
                         label=""

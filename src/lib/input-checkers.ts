@@ -641,7 +641,7 @@ export const checkEditUsersTableFilters = (
         | { filter: null }
         | { filter: "Name On Account"; filterKeyword: string }
         | { filter: "Primary Phone Number"; filterKeyword: string }
-        | { filter: "Resident?"; filterKeyword: "No" | "Yes" }
+        | { filter: "Senior?"; filterKeyword: "No" | "Yes" }
         | { filter: "User Role"; filterKeyword: "admin" | "driver" | "member" };
     } => {
   if (
@@ -671,12 +671,12 @@ export const checkEditUsersTableFilters = (
         filterKeyword: `${input.filterKeyword}`,
       },
     };
-  } else if (input.filter === "Resident?" && input.filterKeyword) {
+  } else if (input.filter === "Senior?" && input.filterKeyword) {
     if (`${input.filterKeyword}` === "Yes") {
       return {
         isProper: true,
         formattedInput: {
-          filter: "Resident?",
+          filter: "Senior?",
           filterKeyword: "Yes",
         },
       };
@@ -684,14 +684,14 @@ export const checkEditUsersTableFilters = (
       return {
         isProper: true,
         formattedInput: {
-          filter: "Resident?",
+          filter: "Senior?",
           filterKeyword: "No",
         },
       };
     } else {
       return {
         isProper: false,
-        errorMessage: `Invalid filter keyword for Resident filter: ${input.filterKeyword}`,
+        errorMessage: `Invalid filter keyword for Senior filter: ${input.filterKeyword}`,
       };
     }
   } else if (input.filter === "User Role" && input.filterKeyword) {
