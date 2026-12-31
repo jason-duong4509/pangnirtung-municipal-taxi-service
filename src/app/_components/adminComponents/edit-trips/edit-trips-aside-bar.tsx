@@ -16,7 +16,7 @@ import AlertPopup from "../../common/alert/alert";
 import AsideButton from "../../common/appShell/aside-button";
 import ConfirmExtraInfoModal from "../../driverComponents/confirm-extra-info-modal";
 
-type usersRequestingResidency =
+type usersRequestingSeniority =
   RouterOutputs["bookings"]["complete"]["requestedVerification"];
 type usersPaidWithCash = RouterOutputs["bookings"]["complete"]["paidWithCash"];
 
@@ -44,15 +44,15 @@ export default function EditTripsAsideBar({
   const [onModalSubmit, setOnModalSubmit] = useState<() => void>(() => {});
   const [alertTitleText, setAlertTitleText] = useState("Confirm Action");
   const [
-    ConfirmResidencyModalOpened,
-    { open: openConfirmResidencyModal, close: closeConfirmResidencyModal },
+    ConfirmSeniorityModalOpened,
+    { open: openConfirmSeniorityModal, close: closeConfirmSeniorityModal },
   ] = useDisclosure();
   const [
     ConfirmCashPaymentModalOpened,
     { open: openConfirmCashPaymentModal, close: closeConfirmCashPaymentModal },
   ] = useDisclosure();
-  const [confirmResidencyData, setConfirmResidencyData] =
-    useState<usersRequestingResidency>([]);
+  const [confirmSeniorityData, setConfirmSeniorityData] =
+    useState<usersRequestingSeniority>([]);
   const [confirmCashPaymentData, setConfirmCashPaymentData] =
     useState<usersPaidWithCash>([]);
   const utils = api.useUtils();
@@ -71,8 +71,8 @@ export default function EditTripsAsideBar({
       closeAlertModal();
       if (data.requestedVerification.length !== 0) {
         //Someone requested verification
-        setConfirmResidencyData(data.requestedVerification);
-        openConfirmResidencyModal();
+        setConfirmSeniorityData(data.requestedVerification);
+        openConfirmSeniorityModal();
       }
       if (data.paidWithCash.length !== 0) {
         //Someone paid with cash
@@ -119,10 +119,10 @@ export default function EditTripsAsideBar({
   return (
     <>
       <ConfirmExtraInfoModal
-        closeModal={closeConfirmResidencyModal}
-        data={confirmResidencyData}
-        dataType="users_requesting_residency"
-        modalOpened={ConfirmResidencyModalOpened}
+        closeModal={closeConfirmSeniorityModal}
+        data={confirmSeniorityData}
+        dataType="users_requesting_seniority"
+        modalOpened={ConfirmSeniorityModalOpened}
       />
       <ConfirmExtraInfoModal
         closeModal={closeConfirmCashPaymentModal}

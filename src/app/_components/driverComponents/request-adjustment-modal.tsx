@@ -3,23 +3,19 @@
 import {
   Button,
   CloseButton,
-  Flex,
   Grid,
   Group,
   Modal,
-  Select,
   Stack,
   Text,
   Title,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
-import { RoadHorizonIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { checkBookingType, checkPickUpTime } from "~/lib/input-checkers";
+import { checkPickUpTime } from "~/lib/input-checkers";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import { api } from "~/trpc/react";
-import { BookingTypes, type BookingValueTypes } from "~/types/types";
 import CustomDateTimePicker from "../bookingForm/booking-form-components/custom-date-time-picker";
 import AlertPopup from "../common/alert/alert";
 
@@ -27,13 +23,11 @@ export default function RequestAdjustmentModal({
   bookingId,
   modalOpened,
   closeModal,
-  currentBookingType,
   onSuccess,
 }: {
   bookingId: number;
   modalOpened: boolean;
   closeModal: () => void;
-  currentBookingType: BookingValueTypes;
   onSuccess: () => void;
 }) {
   const [isLoading, setIsLoading] = useState(false);
@@ -70,33 +64,19 @@ export default function RequestAdjustmentModal({
     });
 
   const form = useForm<{
-    newBookingType: BookingValueTypes | null;
     newPickupTime: string | null;
   }>({
     mode: "uncontrolled",
 
     initialValues: {
       newPickupTime: null as string | null,
-      newBookingType: null as BookingValueTypes | null,
     },
 
     //Frontend field checks
     validate: {
-      newBookingType: (value) => {
-        if (value === null) {
-          return null;
-        }
-        const result = checkBookingType(value);
-
-        if (result.isProper) {
-          return null;
-        } else {
-          return result.errorMessage;
-        }
-      },
       newPickupTime: (value) => {
         if (value === null) {
-          return null;
+          return "A selection must be made";
         }
         const result = checkPickUpTime(value);
 
@@ -116,8 +96,7 @@ export default function RequestAdjustmentModal({
     setIsLoading(true);
 
     requestAdjustmentMutation.mutate({
-      bookingType: values.newBookingType ?? undefined,
-      pickupTime: values.newPickupTime ?? undefined,
+      newPickupTime: values.newPickupTime ?? "",
       bookingId: bookingId,
     });
   };
@@ -155,26 +134,6 @@ export default function RequestAdjustmentModal({
                 Request the user change their booking details. The user can
                 accept the changes or cancel the booking
               </Text>
-              <Flex
-                align="flex-start"
-                direction="row"
-                gap={"md"}
-                justify="flex-start"
-              >
-                <Text flex={1}>Booking Type</Text>
-                <Select
-                  aria-label="Booking type selector"
-                  data={BookingTypes.filter(
-                    (json) => json.value !== currentBookingType,
-                  )}
-                  key={form.key("newBookingType")}
-                  leftSection={<RoadHorizonIcon size={20} />}
-                  placeholder="New booking type"
-                  {...form.getInputProps("newBookingType")}
-                  flex={1}
-                  readOnly={isLoading}
-                />
-              </Flex>
               <Grid>
                 <Grid.Col span={6}>
                   <Text>Pick-up Time</Text>
@@ -203,16 +162,10 @@ export default function RequestAdjustmentModal({
               </Button>
               <Button
                 c={
-                  form.getValues().newBookingType === null &&
-                  form.getValues().newPickupTime === null
-                    ? undefined
-                    : "black"
+                  form.getValues().newPickupTime === null ? undefined : "black"
                 }
                 color="buttonColor"
-                disabled={
-                  form.getValues().newBookingType === null &&
-                  form.getValues().newPickupTime === null
-                }
+                disabled={form.getValues().newPickupTime === null}
                 onClick={openAlertModal}
                 p={0}
                 size="compact-sm"

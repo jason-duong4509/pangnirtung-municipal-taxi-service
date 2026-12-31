@@ -38,7 +38,7 @@ type formType = {
   name: string;
   phoneNumber: string;
   role: UserRoles;
-  isResident: "Yes" | "No";
+  isSenior: "Yes" | "No";
   email: string;
   numberOfRides: number;
 };
@@ -103,11 +103,11 @@ const UserInfo = ({
         />
         <Select
           data={["Yes", "No"]}
-          key={form.key("isResident")}
+          key={form.key("isSenior")}
           placeholder="Role Selection"
-          {...form.getInputProps("isResident")}
+          {...form.getInputProps("isSenior")}
           allowDeselect={false}
-          label="Is Resident"
+          label="Is Senior"
         />
       </section>
 
@@ -188,7 +188,7 @@ export default function EditUsersDrawer({
     name: string;
     phoneNumber: string;
     role: UserRoles;
-    isResident: "Yes" | "No";
+    isSenior: "Yes" | "No";
     email: string;
     numberOfRides: number;
   }>({
@@ -261,7 +261,7 @@ export default function EditUsersDrawer({
         drawerContents["user"].phoneNumber ??
         "ERROR: User does not have a phone number",
       role: drawerContents["user"].role,
-      isResident: drawerContents["profile"].isResident ? "Yes" : "No",
+      isSenior: drawerContents["profile"].isSenior ? "Yes" : "No",
       numberOfRides: drawerContents["profile"].numberOfRides,
     });
     form.setValues({
@@ -276,7 +276,7 @@ export default function EditUsersDrawer({
         drawerContents["user"].phoneNumber ??
         "ERROR: User does not have a phone number",
       role: drawerContents["user"].role,
-      isResident: drawerContents["profile"].isResident ? "Yes" : "No",
+      isSenior: drawerContents["profile"].isSenior ? "Yes" : "No",
       numberOfRides: drawerContents["profile"].numberOfRides,
     });
 
@@ -296,7 +296,7 @@ export default function EditUsersDrawer({
       email: values.email,
       phoneNumber: values.phoneNumber,
       role: values.role,
-      isResident: values.isResident === "Yes" ? true : false,
+      isSenior: values.isSenior === "Yes" ? true : false,
       numOfRidesToAdd:
         values.numberOfRides - drawerContents.profile.numberOfRides,
     });

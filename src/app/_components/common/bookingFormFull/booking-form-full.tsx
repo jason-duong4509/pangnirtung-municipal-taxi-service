@@ -27,7 +27,6 @@ import { useState } from "react";
 import { IMaskInput } from "react-imask";
 import {
   checkAddress,
-  checkBookingType,
   checkEmail,
   checkName,
   checkPhoneNumber,
@@ -36,11 +35,7 @@ import {
 } from "~/lib/input-checkers";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import { api } from "~/trpc/react";
-import {
-  AddressFieldType,
-  BookingTypes,
-  BookingValueTypes,
-} from "~/types/types";
+import { AddressFieldType } from "~/types/types";
 import AddressDropdown from "../../bookingForm/booking-form-components/address-drop-down-field";
 import CustomDateTimePicker from "../../bookingForm/booking-form-components/custom-date-time-picker";
 import AlertPopup from "../alert/alert";
@@ -64,7 +59,6 @@ export default function BookingFormFull({
     name: string;
     reasonForTrip: string;
     phoneNumber: string;
-    bookingType: BookingValueTypes;
     sendReminders: boolean;
     email: string;
   }>({
@@ -77,7 +71,6 @@ export default function BookingFormFull({
       name: "",
       reasonForTrip: "",
       phoneNumber: "",
-      bookingType: BookingValueTypes.IN_TOWN,
       sendReminders: false,
       email: "",
     },
@@ -138,15 +131,6 @@ export default function BookingFormFull({
           return result.errorMessage;
         }
       },
-      bookingType: (value) => {
-        const result = checkBookingType(value);
-
-        if (result.isProper) {
-          return null;
-        } else {
-          return result.errorMessage;
-        }
-      },
       email: (value) => {
         if (value !== "") {
           const result = checkEmail(value);
@@ -196,7 +180,6 @@ export default function BookingFormFull({
       pickupTime: values.pickupTime,
       tripReason: values.reasonForTrip,
       contactPhone: values.phoneNumber,
-      bookingType: values.bookingType,
       email: values.email,
     });
   };
@@ -289,24 +272,6 @@ export default function BookingFormFull({
           minRows={1}
           placeholder="Reason for Trip (optional)"
         />
-        <Radio.Group
-          key={form.key("bookingType")}
-          label="Booking Type"
-          {...form.getInputProps("bookingType")}
-          withAsterisk
-        >
-          <Group mt="xs">
-            {BookingTypes.map((json) => (
-              <Radio
-                color="backgroundColor"
-                iconColor="black"
-                key={json.value}
-                label={json.label}
-                value={json.value}
-              />
-            ))}
-          </Group>
-        </Radio.Group>
         <Button
           c={"black"}
           color="buttonColor"

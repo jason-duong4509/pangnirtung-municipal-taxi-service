@@ -38,18 +38,13 @@ import { showNotifications } from "~/lib/mantine-notifications-system";
 import type { RouterOutputs } from "~/server/api/root";
 import { authClient } from "~/server/better-auth/client";
 import { api } from "~/trpc/react";
-import {
-  BookingStatus,
-  type BookingValueTypes,
-  UserRoles,
-} from "~/types/types";
+import { BookingStatus, UserRoles } from "~/types/types";
 import AlertPopup from "../_components/common/alert/alert";
 import CustomAppShell from "../_components/common/appShell/app-shell";
 import AsideButton from "../_components/common/appShell/aside-button";
 import NavbarHeader from "../_components/common/appShell/navbar-header";
 import NavbarOption from "../_components/common/appShell/navbar-option";
 import BookingContents from "../_components/common/bookingContents/booking-contents";
-import BookingsDrawer from "../_components/common/bookingDrawer/booking-drawer";
 import BookingFormFull from "../_components/common/bookingFormFull/booking-form-full";
 import InstallPwaPrompt from "../_components/common/installPwaPrompt/install-pwa-prompt";
 import LoadingScreen from "../_components/common/loadingScreen/loading-screen";
@@ -60,7 +55,7 @@ import DriverNotificationBar from "../_components/driverComponents/driver-notifi
 import RequestAdjustmentModal from "../_components/driverComponents/request-adjustment-modal";
 import LogOutModal from "../_components/logout/logout";
 
-type usersRequestingResidency =
+type usersRequestingSeniority =
   RouterOutputs["bookings"]["complete"]["requestedVerification"];
 type usersPaidWithCash = RouterOutputs["bookings"]["complete"]["paidWithCash"];
 type bookingsData = RouterOutputs["bookings"]["get"]["data"][0];
@@ -71,8 +66,8 @@ export default function DriverPage() {
   const [reportAppOpened, { open: openReportApp, close: closeReportApp }] =
     useDisclosure();
   const [
-    ConfirmResidencyModalOpened,
-    { open: openConfirmResidencyModal, close: closeConfirmResidencyModal },
+    ConfirmSeniorityModalOpened,
+    { open: openConfirmSeniorityModal, close: closeConfirmSeniorityModal },
   ] = useDisclosure();
   const [
     ConfirmCashPaymentModalOpened,
@@ -98,8 +93,8 @@ export default function DriverPage() {
   const [alertBodyComponent, setAlertBodyComponent] = useState(
     <Text>Are you sure?</Text>,
   );
-  const [confirmResidencyData, setConfirmResidencyData] =
-    useState<usersRequestingResidency>([]);
+  const [confirmSeniorityData, setConfirmSeniorityData] =
+    useState<usersRequestingSeniority>([]);
   const [confirmCashPaymentData, setConfirmCashPaymentData] =
     useState<usersPaidWithCash>([]);
   const { data: session, isPending } = authClient.useSession();
@@ -171,7 +166,6 @@ export default function DriverPage() {
     updatedAt: Date;
     verificationRequested: boolean;
     phoneNumber: string;
-    bookingType: BookingValueTypes;
   }>({
     mode: "uncontrolled",
   });
@@ -256,8 +250,8 @@ export default function DriverPage() {
       isMutatingRef.current = false;
       if (data.requestedVerification.length !== 0) {
         //Someone requested verification
-        setConfirmResidencyData(data.requestedVerification);
-        openConfirmResidencyModal();
+        setConfirmSeniorityData(data.requestedVerification);
+        openConfirmSeniorityModal();
       }
       if (data.paidWithCash.length !== 0) {
         //Someone paid with cash
@@ -350,7 +344,6 @@ export default function DriverPage() {
               updatedAt: booking.updatedAt,
               verificationRequested: booking.requestVerification,
               phoneNumber: booking.contactPhone,
-              bookingType: booking.bookingType,
             });
 
             setDrawerContents(booking);
@@ -472,7 +465,6 @@ export default function DriverPage() {
             closeRequestAdjustmentModal();
             openDrawer();
           }}
-          currentBookingType={form.getValues().bookingType}
           modalOpened={requestAdjustmentModalOpened}
           onSuccess={closeDrawer}
         />
@@ -482,10 +474,10 @@ export default function DriverPage() {
         />
         <LogOutModal onClose={closeLogoutModal} opened={logoutModalOpened} />
         <ConfirmExtraInfoModal
-          closeModal={closeConfirmResidencyModal}
-          data={confirmResidencyData}
-          dataType="users_requesting_residency"
-          modalOpened={ConfirmResidencyModalOpened}
+          closeModal={closeConfirmSeniorityModal}
+          data={confirmSeniorityData}
+          dataType="users_requesting_seniority"
+          modalOpened={ConfirmSeniorityModalOpened}
         />
         <ConfirmExtraInfoModal
           closeModal={closeConfirmCashPaymentModal}
@@ -767,7 +759,6 @@ export default function DriverPage() {
                       updatedAt: booking.updatedAt,
                       verificationRequested: booking.requestVerification,
                       phoneNumber: booking.contactPhone,
-                      bookingType: booking.bookingType,
                     });
 
                     setDrawerContents(booking);

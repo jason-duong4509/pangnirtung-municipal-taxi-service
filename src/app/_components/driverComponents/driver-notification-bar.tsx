@@ -98,7 +98,6 @@ const BookingDetails = ({
           closeRequestAdjustmentModal();
           openModal();
         }}
-        currentBookingType={bookingData.bookingType}
         modalOpened={requestAdjustmentModalOpened}
         onSuccess={closeModal}
       />

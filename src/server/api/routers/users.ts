@@ -91,8 +91,7 @@ export const usersRouter = createTRPCRouter({
                 : filters["filter"] === "Primary Phone Number" &&
                     filters["filterKeyword"]
                   ? ilike(user.phoneNumber, `%${filters["filterKeyword"]}%`)
-                  : filters["filter"] === "Resident?" &&
-                      filters["filterKeyword"]
+                  : filters["filter"] === "Senior?" && filters["filterKeyword"]
                     ? exists(
                         db
                           .select()
@@ -101,7 +100,7 @@ export const usersRouter = createTRPCRouter({
                             and(
                               eq(profile.belongsTo, user.id),
                               eq(
-                                profile.isResident,
+                                profile.isSenior,
                                 filters["filterKeyword"] === "Yes",
                               ),
                             ),
@@ -144,8 +143,7 @@ export const usersRouter = createTRPCRouter({
                 : filters["filter"] === "Primary Phone Number" &&
                     filters["filterKeyword"]
                   ? ilike(user.phoneNumber, `%${filters["filterKeyword"]}%`)
-                  : filters["filter"] === "Resident?" &&
-                      filters["filterKeyword"]
+                  : filters["filter"] === "Senior?" && filters["filterKeyword"]
                     ? exists(
                         db
                           .select()
@@ -154,7 +152,7 @@ export const usersRouter = createTRPCRouter({
                             and(
                               eq(profile.belongsTo, user.id),
                               eq(
-                                profile.isResident,
+                                profile.isSenior,
                                 filters["filterKeyword"] === "Yes",
                               ),
                             ),
@@ -198,7 +196,7 @@ export const usersRouter = createTRPCRouter({
         phoneNumber: z.string(),
         role: z.nativeEnum(UserRoles),
         numOfRidesToAdd: z.number(),
-        isResident: z.boolean(),
+        isSenior: z.boolean(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -295,7 +293,7 @@ export const usersRouter = createTRPCRouter({
           const [updatedProfileId] = await tx
             .update(profile)
             .set({
-              isResident: input.isResident,
+              isSenior: input.isSenior,
               numberOfRides: sql`GREATEST(${profile.numberOfRides} + ${numberOfRides}, 0)`,
             })
             .where(eq(profile.belongsTo, input.id))

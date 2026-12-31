@@ -39,32 +39,22 @@ import { checkRedeemCode } from "~/lib/input-checkers";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import { stripePromise } from "~/lib/stripe";
 import { api } from "~/trpc/react";
-import {
-  BOOKING_COSTS,
-  type BookingValueTypes,
-  PaymentMethods,
-} from "~/types/types";
+import { BOOKING_COST, PaymentMethods } from "~/types/types";
 import TripLoading from "../trips/trip-loading";
 
 const PaymentFooter = ({
-  bookingType,
   isLoading,
   paymentMethod,
   numberOfRides,
   setDiscountCode,
 }: {
-  bookingType: BookingValueTypes;
   isLoading: boolean;
   paymentMethod: PaymentMethods;
   numberOfRides?: number;
   setDiscountCode: Dispatch<SetStateAction<string | null>>;
 }) => {
-  const [totalCost, setTotalCost] = useState(BOOKING_COSTS[bookingType]);
+  const [totalCost, setTotalCost] = useState(BOOKING_COST);
   const [redeemCodeLoading, setRedeemCodeLoading] = useState(false);
-
-  useEffect(() => {
-    setTotalCost(BOOKING_COSTS[bookingType]);
-  }, [bookingType]);
 
   const redeemCodeForm = useForm<{
     code: string;
@@ -92,9 +82,8 @@ const PaymentFooter = ({
   const getCodeDiscountMutation = api.payment.getCodeDiscount.useMutation({
     onSuccess: (data) => {
       const discount = data.discount / 100;
-      const discountInCents = BOOKING_COSTS[bookingType] * 100 * discount;
-      const totalCostInCents =
-        BOOKING_COSTS[bookingType] * 100 - discountInCents;
+      const discountInCents = BOOKING_COST * 100 * discount;
+      const totalCostInCents = BOOKING_COST * 100 - discountInCents;
       const roundedCostInCents = Math.round(totalCostInCents);
       const totalCost = roundedCostInCents / 100;
 
@@ -110,7 +99,7 @@ const PaymentFooter = ({
       setDiscountCode(data.code);
     },
     onError: (error) => {
-      setTotalCost(() => BOOKING_COSTS[bookingType]);
+      setTotalCost(() => BOOKING_COST);
       setDiscountCode(null);
       showNotifications.error(
         error.message ?? "An error occurred while validating ride code",
@@ -133,12 +122,9 @@ const PaymentFooter = ({
   return (
     <>
       <Group justify="space-between">
-        <div>
-          <Input.Label>Ride</Input.Label>
-          <Input.Description>{`${formatString(bookingType)} ($${BOOKING_COSTS[bookingType]})`}</Input.Description>
-        </div>
+        <Input.Label>Ride</Input.Label>
 
-        <Text>{`$${BOOKING_COSTS[bookingType]}`}</Text>
+        <Text>{`$${BOOKING_COST}`}</Text>
       </Group>
 
       {paymentMethod === PaymentMethods.RIDES && (
@@ -199,7 +185,6 @@ const CreditCardPayment = ({
   clientSecret,
   onPaymentConfirm,
   onPaymentSuccess,
-  bookingType,
   isLoading,
   setIsLoading,
   setDiscountCode,
@@ -208,7 +193,6 @@ const CreditCardPayment = ({
   clientSecret: string;
   onPaymentConfirm?: () => { proceedToPayment: boolean };
   onPaymentSuccess: () => void;
-  bookingType: BookingValueTypes;
   isLoading: boolean;
   setIsLoading: Dispatch<SetStateAction<boolean>>;
   setDiscountCode: Dispatch<SetStateAction<string | null>>;
@@ -278,7 +262,6 @@ const CreditCardPayment = ({
       <Stack>
         <PaymentElement />
         <PaymentFooter
-          bookingType={bookingType}
           isLoading={isLoading}
           paymentMethod={PaymentMethods.CREDIT_CARD}
           setDiscountCode={setDiscountCode}
@@ -326,7 +309,6 @@ export default function PaymentModal({
   closeModal,
   asideTabName,
   asideTabIcon,
-  bookingType,
   paymentMethod,
   setDiscountCode,
   setStripePaymentMethodId,
@@ -341,7 +323,6 @@ export default function PaymentModal({
       closeModal: () => void;
       asideTabName?: never;
       asideTabIcon?: never;
-      bookingType: BookingValueTypes;
       paymentMethod: PaymentMethods;
       setDiscountCode: Dispatch<SetStateAction<string | null>>;
       setStripePaymentMethodId: (v: string) => void;
@@ -356,7 +337,6 @@ export default function PaymentModal({
       closeModal: () => void;
       asideTabName: string;
       asideTabIcon: JSX.Element;
-      bookingType: BookingValueTypes;
       paymentMethod: PaymentMethods;
       setDiscountCode: Dispatch<SetStateAction<string | null>>;
       setStripePaymentMethodId: (v: string) => void;
@@ -491,7 +471,6 @@ export default function PaymentModal({
                     stripe={stripePromise}
                   >
                     <CreditCardPayment
-                      bookingType={bookingType}
                       clientSecret={customerSecret}
                       isLoading={isLoading}
                       onPaymentConfirm={onPaymentConfirm}
@@ -518,7 +497,6 @@ export default function PaymentModal({
                   }}
                   paymentFooter={
                     <PaymentFooter
-                      bookingType={bookingType}
                       isLoading={isLoading}
                       numberOfRides={rideCount}
                       paymentMethod={paymentMethod}

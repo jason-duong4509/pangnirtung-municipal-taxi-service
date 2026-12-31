@@ -13,7 +13,6 @@ import {
 import {
   BookingColumns,
   BookingStatus,
-  BookingValueTypes,
   PaymentMethods,
   UserRoles,
 } from "~/types/types";
@@ -38,13 +37,7 @@ export const userRoles = pgEnum("userRoles", [
   UserRoles.MEMBER,
 ]);
 
-export const bookingTypes = pgEnum("bookingTypes", [
-  BookingValueTypes.IN_TOWN,
-  BookingValueTypes.OUT_OF_TOWN,
-]);
-
 export const bookingColumns = pgEnum("bookingColumns", [
-  BookingColumns.BOOKING_TYPE,
   BookingColumns.PICK_UP_TIME,
 ]);
 //==SCHEMA ENUMS==
@@ -93,7 +86,6 @@ export const bookings = pgTable("bookings", {
   status: bookingStatus("status").notNull().default(BookingStatus.PENDING),
   contactPhone: text("contact_phone_number").notNull(),
   contactEmail: text("contact_email"),
-  bookingType: bookingTypes("booking_type").notNull(),
   requiresAdjustment: boolean("requires_adjustment").notNull().default(false),
   completedReview: boolean("completed_review").notNull().default(false),
 });
@@ -178,7 +170,7 @@ export const profile = pgTable(
   "profile",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    isResident: boolean("is_resident").notNull().default(false),
+    isSenior: boolean("is_senior").notNull().default(false),
     numberOfRides: integer("number_of_rides").notNull().default(0),
     belongsTo: text("belongs_to")
       .notNull()

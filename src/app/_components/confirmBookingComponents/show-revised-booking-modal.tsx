@@ -19,16 +19,11 @@ import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import { useRouter } from "next/navigation";
 import { type JSX, useEffect, useState } from "react";
 import { dbTimeToPrettyString, formatString } from "~/lib/helpers";
-import { checkBookingTypeAndPaymentMethod } from "~/lib/input-checkers";
+import { checkPaymentMethodType } from "~/lib/input-checkers";
 import { showNotifications } from "~/lib/mantine-notifications-system";
 import type { RouterOutputs } from "~/server/api/root";
 import { api } from "~/trpc/react";
-import {
-  BOOKING_COSTS,
-  BookingColumns,
-  BookingValueTypes,
-  PaymentMethods,
-} from "~/types/types";
+import { BookingColumns, PaymentMethods } from "~/types/types";
 import AlertPopup from "../common/alert/alert";
 import BookingContents from "../common/bookingContents/booking-contents";
 import PaymentModal from "../common/payment/payment";
@@ -36,8 +31,6 @@ import TripLoading from "../common/trips/trip-loading";
 import LogOutModal from "../logout/logout";
 
 type bookingsData = RouterOutputs["bookings"]["getOne"];
-type bookingAdjustmentLog =
-  RouterOutputs["bookings"]["getConfirmationBooking"][0]["booking_adjustment_log"];
 
 const GetPaymentDetailsModal = ({
   bookingDetails,
@@ -103,10 +96,7 @@ const GetPaymentDetailsModal = ({
     //Frontend field checks
     validate: {
       paymentMethod: (value) => {
-        const result = checkBookingTypeAndPaymentMethod(
-          bookingDetails.bookingType,
-          value,
-        );
+        const result = checkPaymentMethodType(value);
 
         if (result.isProper) {
           return null;
@@ -125,7 +115,6 @@ const GetPaymentDetailsModal = ({
   return (
     <>
       <PaymentModal
-        bookingType={bookingDetails.bookingType}
         closeModal={closePaymentModal}
         modalOpened={paymentModalOpened}
         modalSize="md"
@@ -291,30 +280,6 @@ const ComponentContents = ({
                 changes
               </Text>
               <Divider label="New Changes" labelPosition="center" my="xs" />
-              {bookingAdjustments.includes(BookingColumns.BOOKING_TYPE) && (
-                <>
-                  <Group>
-                    <Text flex={1}>New Booking Type:</Text>
-                    <TextInput
-                      flex={1}
-                      readOnly
-                      value={formatString(bookingDetails.bookingType)}
-                    />
-                  </Group>
-                  <Group>
-                    <Text flex={1}>New Trip Price:</Text>
-                    <TextInput
-                      flex={1}
-                      readOnly
-                      value={
-                        bookingDetails.bookingType === BookingValueTypes.IN_TOWN
-                          ? `$${BOOKING_COSTS[BookingValueTypes.IN_TOWN]} (from $${BOOKING_COSTS[BookingValueTypes.OUT_OF_TOWN]})`
-                          : `$${BOOKING_COSTS[BookingValueTypes.OUT_OF_TOWN]} (from $${BOOKING_COSTS[BookingValueTypes.IN_TOWN]})`
-                      }
-                    />
-                  </Group>
-                </>
-              )}
               {bookingAdjustments.includes(BookingColumns.PICK_UP_TIME) && (
                 <Group>
                   <Text flex={1}>New Pick-up Time:</Text>
@@ -405,8 +370,8 @@ export default function ShowRevisedBookingModal({
   const [bookingDetails, setBookingDetails] = useState<
     bookingsData | undefined
   >(undefined);
-  const deviceIsShort = useMediaQuery("(max-height: 700px)");
-  const deviceIsTall = useMediaQuery("(max-height: 1500px)"); //height dependent on the minimum screen height needed to show the entire UI without vertical scrolling
+  const deviceIsShort = useMediaQuery("(max-height: 600px)");
+  const deviceIsTall = useMediaQuery("(max-height: 1400px)"); //height dependent on the minimum screen height needed to show the entire UI without vertical scrolling
 
   const bookingId = Number(bookingIdString);
   const notANumber = Number.isNaN(bookingId);

@@ -197,7 +197,6 @@ export default function EditTripsDrawer({
           closeRequestAdjustmentModal();
           openDrawer();
         }}
-        currentBookingType={drawerContents.bookingType}
         modalOpened={requestAdjustmentModalOpened}
         onSuccess={closeDrawer}
       />
