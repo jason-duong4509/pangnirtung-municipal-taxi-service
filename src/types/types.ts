@@ -5,9 +5,8 @@ export enum BookingStatus {
   COMPLETED = "completed",
 }
 
-export enum BookingColumns {
-  PICK_UP_TIME = "pick_up_time",
-  BOOKING_TYPE = "booking_type",
+export enum BookingColumns { //Used to represent the column changed when a booking has been adjusted by a driver or admin
+  PICK_UP_TIME = "pick_up_time", //currently can only change pick-up time. May change in the future?
 }
 
 export enum AddressFieldType {
@@ -20,30 +19,10 @@ export enum RideCodeStatus {
   EXPIRED = "expired",
 }
 
-export const BOOKING_COSTS = {
-  in_town: 15,
-  out_of_town: 25,
-};
-
+export const BOOKING_COST = 15;
 export const RIDE_CREDIT_COST = 10;
 export const MAX_NUMBER_OF_RIDES_BOUGHT_PER_PURCHASE = 10;
 export const REPORT_APP_TAG_MAX_COUNT = 1000; //how many tags can exist at a time
-
-export enum BookingValueTypes {
-  IN_TOWN = "in_town",
-  OUT_OF_TOWN = "out_of_town",
-}
-
-export const BookingTypes = [
-  {
-    label: `In Town ($${BOOKING_COSTS["in_town"]})`,
-    value: BookingValueTypes.IN_TOWN,
-  },
-  {
-    label: `Out of Town ($${BOOKING_COSTS["out_of_town"]})`,
-    value: BookingValueTypes.OUT_OF_TOWN,
-  },
-];
 
 export enum PaymentMethods {
   CREDIT_CARD = "credit_card",

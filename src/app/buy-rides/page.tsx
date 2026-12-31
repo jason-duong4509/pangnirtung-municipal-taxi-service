@@ -166,7 +166,7 @@ const ShopItem = ({ numberOfRidesOwned }: { numberOfRidesOwned: number }) => {
           </Group>
 
           <Text c="dimmed" size="sm">
-            Ride credits cover trip in-town ride costs at a discounted price!
+            Ride credits cover trip costs at a discounted price!
           </Text>
 
           <Button

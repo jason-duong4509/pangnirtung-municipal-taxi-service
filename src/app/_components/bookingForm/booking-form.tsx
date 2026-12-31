@@ -46,8 +46,6 @@ import { IMaskInput } from "react-imask";
 import { formatString } from "~/lib/helpers";
 import {
   checkAddress,
-  checkBookingType,
-  checkBookingTypeAndPaymentMethod,
   checkEmail,
   checkName,
   checkPaymentMethodType,
@@ -59,12 +57,7 @@ import { showNotifications } from "~/lib/mantine-notifications-system";
 import type { RouterOutputs } from "~/server/api/root";
 import { authClient } from "~/server/better-auth/client";
 import { api } from "~/trpc/react";
-import {
-  AddressFieldType,
-  BookingTypes,
-  BookingValueTypes,
-  PaymentMethods,
-} from "~/types/types";
+import { AddressFieldType, PaymentMethods } from "~/types/types";
 import BookingsDrawer from "../common/bookingDrawer/booking-drawer";
 import NameNumberPresetModal from "../common/namePhonePreset/name-number-preset-modal";
 import PaymentModal from "../common/payment/payment";
@@ -326,7 +319,6 @@ export default function BookingForm({
       requestVerification: false,
       contactEmail: "",
       contactPhone: "",
-      bookingType: BookingValueTypes.IN_TOWN,
       paymentMethod: PaymentMethods.CREDIT_CARD,
       code: null as null | string,
       stripePaymentMethodId: null as null | string,
@@ -443,46 +435,12 @@ export default function BookingForm({
           return null;
         }
       },
-      bookingType: (value, values) => {
-        if (
-          formState === BookingUIStates.Payment ||
-          formState === BookingUIStates.Confirm
-        ) {
-          const result = checkBookingType(value);
-
-          if (result.isProper) {
-            const result2 = checkBookingTypeAndPaymentMethod(
-              value,
-              values.paymentMethod,
-            );
-
-            if (result2.isProper) {
-              return null;
-            } else {
-              return result2.errorMessage;
-            }
-          } else {
-            return result.errorMessage;
-          }
-        } else {
-          return null;
-        }
-      },
-      paymentMethod: (value, values) => {
+      paymentMethod: (value) => {
         if (formState === BookingUIStates.Payment) {
           const result = checkPaymentMethodType(value);
 
           if (result.isProper) {
-            const result2 = checkBookingTypeAndPaymentMethod(
-              values.bookingType,
-              value,
-            );
-
-            if (result2.isProper) {
-              return null;
-            } else {
-              return result2.errorMessage;
-            }
+            return null;
           } else {
             return result.errorMessage;
           }
@@ -510,7 +468,6 @@ export default function BookingForm({
       requestVerification: values.requestVerification,
       contactEmail: sendReceiptToEmail ? values.contactEmail : "",
       contactPhone: values.contactPhone,
-      bookingType: values.bookingType,
       redeemCode: values.code,
       paymentMethodId: values.stripePaymentMethodId,
     });
@@ -619,21 +576,6 @@ export default function BookingForm({
                     leftSection={<DeviceMobileIcon size={20} />}
                   />
                 </Input.Wrapper>
-              </Grid.Col>
-            </Grid>
-            <Grid gutter={0}>
-              <Grid.Col span={6}>
-                <Text>Booking Type</Text>
-              </Grid.Col>
-              <Grid.Col span={6}>
-                <Textarea
-                  aria-label="Booking Type"
-                  autosize
-                  leftSection={<RoadHorizonIcon size={20} />}
-                  minRows={1}
-                  readOnly
-                  value={formatString(bookingForm.getValues().bookingType)}
-                />
               </Grid.Col>
             </Grid>
             <Grid gutter={0}>
@@ -763,7 +705,6 @@ export default function BookingForm({
         }
         asideTabIcon={<ClipboardTextIcon size={19} />}
         asideTabName="Details"
-        bookingType={bookingForm.getValues().bookingType}
         closeModal={closePaymentModal}
         modalOpened={paymentModalOpened}
         onClose={() => {
@@ -900,42 +841,23 @@ export default function BookingForm({
 
       <FormUI
         body={
-          <Stack>
-            <Radio.Group
-              key={bookingForm.key("bookingType")}
-              label="Select a Trip Type"
-              {...bookingForm.getInputProps("bookingType")}
-            >
-              <Group mt="xs">
-                {BookingTypes.map((json) => (
-                  <Radio
-                    color="backgroundColor"
-                    iconColor="black"
-                    key={json.value}
-                    label={json.label}
-                    value={json.value}
-                  />
-                ))}
-              </Group>
-            </Radio.Group>
-            <Radio.Group
-              key={bookingForm.key("paymentMethod")}
-              label="Select a Payment Method"
-              {...bookingForm.getInputProps("paymentMethod")}
-            >
-              <Group mt="xs">
-                {Object.values(PaymentMethods).map((method) => (
-                  <Radio
-                    color="backgroundColor"
-                    iconColor="black"
-                    key={method}
-                    label={formatString(method)}
-                    value={method}
-                  />
-                ))}
-              </Group>
-            </Radio.Group>
-          </Stack>
+          <Radio.Group
+            key={bookingForm.key("paymentMethod")}
+            label="Select a Payment Method"
+            {...bookingForm.getInputProps("paymentMethod")}
+          >
+            <Group mt="xs">
+              {Object.values(PaymentMethods).map((method) => (
+                <Radio
+                  color="backgroundColor"
+                  iconColor="black"
+                  key={method}
+                  label={formatString(method)}
+                  value={method}
+                />
+              ))}
+            </Group>
+          </Radio.Group>
         }
         changeFormState={setFormState}
         changePrevFormState={setPrevFormState}

@@ -38,11 +38,7 @@ import { showNotifications } from "~/lib/mantine-notifications-system";
 import type { RouterOutputs } from "~/server/api/root";
 import { authClient } from "~/server/better-auth/client";
 import { api } from "~/trpc/react";
-import {
-  BookingStatus,
-  type BookingValueTypes,
-  UserRoles,
-} from "~/types/types";
+import { BookingStatus, UserRoles } from "~/types/types";
 import AlertPopup from "../_components/common/alert/alert";
 import CustomAppShell from "../_components/common/appShell/app-shell";
 import AsideButton from "../_components/common/appShell/aside-button";
@@ -170,7 +166,6 @@ export default function DriverPage() {
     updatedAt: Date;
     verificationRequested: boolean;
     phoneNumber: string;
-    bookingType: BookingValueTypes;
   }>({
     mode: "uncontrolled",
   });
@@ -349,7 +344,6 @@ export default function DriverPage() {
               updatedAt: booking.updatedAt,
               verificationRequested: booking.requestVerification,
               phoneNumber: booking.contactPhone,
-              bookingType: booking.bookingType,
             });
 
             setDrawerContents(booking);
@@ -471,7 +465,6 @@ export default function DriverPage() {
             closeRequestAdjustmentModal();
             openDrawer();
           }}
-          currentBookingType={form.getValues().bookingType}
           modalOpened={requestAdjustmentModalOpened}
           onSuccess={closeDrawer}
         />
@@ -766,7 +759,6 @@ export default function DriverPage() {
                       updatedAt: booking.updatedAt,
                       verificationRequested: booking.requestVerification,
                       phoneNumber: booking.contactPhone,
-                      bookingType: booking.bookingType,
                     });
 
                     setDrawerContents(booking);

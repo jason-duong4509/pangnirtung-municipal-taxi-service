@@ -12,7 +12,6 @@ import {
   gt,
   gte,
   ilike,
-  inArray,
   lt,
   or,
   sql,
@@ -22,8 +21,6 @@ import { z } from "zod";
 import { dbTimeToPrettyString, formatString } from "~/lib/helpers";
 import {
   checkAddress,
-  checkBookingType,
-  checkBookingTypeAndPaymentMethod,
   checkEmail,
   checkName,
   checkPaginationPageNumber,
@@ -51,10 +48,9 @@ import { sendPushNotification } from "~/server/send-notifications";
 import { IANA_TIME_ZONE } from "~/types/constants";
 import {
   AddressFieldType,
-  BOOKING_COSTS,
+  BOOKING_COST,
   BookingColumns,
   BookingStatus,
-  BookingValueTypes,
   PaymentMethods,
   UserRoles,
 } from "~/types/types";
@@ -647,7 +643,6 @@ export const bookingsRouter = createTRPCRouter({
         requestVerification: z.boolean(),
         contactEmail: z.string(),
         contactPhone: z.string(),
-        bookingType: z.string(),
         redeemCode: z.string().nullable(),
         paymentMethodId: z.string().nullable(),
       }),
@@ -733,16 +728,6 @@ export const bookingsRouter = createTRPCRouter({
           message: phoneNumberCheck.errorMessage,
         });
       }
-      const bookingTypeCheck = checkBookingType(input.bookingType);
-      let bookingType = undefined as BookingValueTypes | undefined;
-      if (bookingTypeCheck.isProper) {
-        bookingType = bookingTypeCheck.formattedInput;
-      } else {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: bookingTypeCheck.errorMessage,
-        });
-      }
       const paymentMethodTypeCheck = checkPaymentMethodType(
         input.paymentMethod,
       );
@@ -766,16 +751,6 @@ export const bookingsRouter = createTRPCRouter({
             message: redeemCodeCheck.errorMessage,
           });
         }
-      }
-      const bookingTypeAndPaymentCheck = checkBookingTypeAndPaymentMethod(
-        input.bookingType,
-        input.paymentMethod,
-      );
-      if (!bookingTypeAndPaymentCheck.isProper) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: bookingTypeAndPaymentCheck.errorMessage,
-        });
       }
       //------------------
 
@@ -861,16 +836,6 @@ export const bookingsRouter = createTRPCRouter({
             });
           }
 
-          if (
-            bookingType === BookingValueTypes.OUT_OF_TOWN &&
-            paymentMethod === PaymentMethods.RIDES
-          ) {
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message: "Cannot use ride credits to cover out of town trips",
-            });
-          }
-
           if (rideCode && paymentMethod === PaymentMethods.RIDES) {
             throw new TRPCError({
               code: "BAD_REQUEST",
@@ -917,7 +882,6 @@ export const bookingsRouter = createTRPCRouter({
                 : input.requestVerification,
               contactEmail: email === "" ? null : email,
               contactPhone: phoneNumber,
-              bookingType: bookingType,
               rideCode: rideCode,
               stripePaymentMethodId: input.paymentMethodId,
             })
@@ -942,16 +906,14 @@ export const bookingsRouter = createTRPCRouter({
         //--Check and send a receipt--
         if (input.contactEmail !== "") {
           try {
-            let totalCost = BOOKING_COSTS[result.bookingType];
+            let totalCost = BOOKING_COST;
             if (result.rideCode) {
               const [discount] = await db
                 .select({ amount: rideCodes.discount })
                 .from(rideCodes)
                 .where(eq(rideCodes.code, result.rideCode));
               if (discount) {
-                totalCost =
-                  totalCost -
-                  (discount.amount / 100) * BOOKING_COSTS[result.bookingType];
+                totalCost = totalCost - (discount.amount / 100) * totalCost;
               }
             }
 
@@ -985,14 +947,6 @@ export const bookingsRouter = createTRPCRouter({
                     </td>
                     <td style="padding: 12px; border: 1px solid #dddddd;">
                       ${result.contactPhone}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 12px; border: 1px solid #dddddd; background-color: #f8f8f8; font-weight: bold; width: 40%;">
-                      Booking Type
-                    </td>
-                    <td style="padding: 12px; border: 1px solid #dddddd;">
-                      ${formatString(result.bookingType)}
                     </td>
                   </tr>
                   <tr>
@@ -1081,7 +1035,6 @@ export const bookingsRouter = createTRPCRouter({
         name: z.string(),
         tripReason: z.string(),
         contactPhone: z.string(),
-        bookingType: z.string(),
         email: z.string(),
       }),
     )
@@ -1154,16 +1107,6 @@ export const bookingsRouter = createTRPCRouter({
           message: phoneNumberCheck.errorMessage,
         });
       }
-      const bookingTypeCheck = checkBookingType(input.bookingType);
-      let bookingType = undefined as BookingValueTypes | undefined;
-      if (bookingTypeCheck.isProper) {
-        bookingType = bookingTypeCheck.formattedInput;
-      } else {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: bookingTypeCheck.errorMessage,
-        });
-      }
       let email = "" as string;
       if (input.email !== "") {
         const emailCheck = checkEmail(input.email);
@@ -1215,7 +1158,6 @@ export const bookingsRouter = createTRPCRouter({
               requestVerification: false,
               contactEmail: email === "" ? null : email,
               contactPhone: phoneNumber,
-              bookingType: bookingType,
             })
             .returning();
 
@@ -1231,7 +1173,7 @@ export const bookingsRouter = createTRPCRouter({
 
         //--Check and send a receipt--
         if (email !== "") {
-          const totalCost = BOOKING_COSTS[result.bookingType];
+          const totalCost = BOOKING_COST;
 
           try {
             await sendEmail({
@@ -1264,14 +1206,6 @@ export const bookingsRouter = createTRPCRouter({
                     </td>
                     <td style="padding: 12px; border: 1px solid #dddddd;">
                       ${result.contactPhone}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 12px; border: 1px solid #dddddd; background-color: #f8f8f8; font-weight: bold; width: 40%;">
-                      Booking Type
-                    </td>
-                    <td style="padding: 12px; border: 1px solid #dddddd;">
-                      ${formatString(result.bookingType)}
                     </td>
                   </tr>
                   <tr>
@@ -1540,7 +1474,6 @@ export const bookingsRouter = createTRPCRouter({
               .select({
                 status: bookings.status,
                 rideCode: bookings.rideCode,
-                type: bookings.bookingType,
                 paymentMethod: bookings.paymentMethod,
                 paymentIntentId: bookings.stripePaymentIntentId,
               })
@@ -1605,8 +1538,7 @@ export const bookingsRouter = createTRPCRouter({
                 ctx.session.user.role === UserRoles.DRIVER) &&
               originalBooking.status === BookingStatus.IN_PROGRESS;
             const paidWithRideCredits =
-              originalBooking.paymentMethod === PaymentMethods.RIDES &&
-              originalBooking.type === BookingValueTypes.IN_TOWN;
+              originalBooking.paymentMethod === PaymentMethods.RIDES;
             if (authorizedToRefund && paidWithRideCredits) {
               const [updatedProfileRow] = await tx
                 .update(profile)
@@ -1722,15 +1654,6 @@ export const bookingsRouter = createTRPCRouter({
                 throw new TRPCError({
                   code: "BAD_REQUEST",
                   message: "No booking found",
-                });
-              } else if (
-                returnedBooking.bookingType === BookingValueTypes.OUT_OF_TOWN &&
-                newPaymentMethod === PaymentMethods.RIDES
-              ) {
-                throw new TRPCError({
-                  code: "BAD_REQUEST",
-                  message:
-                    "Ride credits cannot be used to cover out of town trips",
                 });
               } else if (
                 newPaymentMethod === PaymentMethods.CREDIT_CARD &&
@@ -2018,12 +1941,8 @@ export const bookingsRouter = createTRPCRouter({
               }
 
               try {
-                const discount =
-                  BOOKING_COSTS[result.bookings.bookingType] *
-                  100 *
-                  rideCodeDiscount;
-                const cost =
-                  BOOKING_COSTS[result.bookings.bookingType] * 100 - discount;
+                const discount = BOOKING_COST * 100 * rideCodeDiscount;
+                const cost = BOOKING_COST * 100 - discount;
                 const roundedCost = Math.round(cost);
                 if (roundedCost >= 50) {
                   //at least $0.50, since that's the minimum amount stripe accepts
@@ -2112,8 +2031,7 @@ export const bookingsRouter = createTRPCRouter({
   requestBookingDetailAdjustment: protectedProcedure
     .input(
       z.object({
-        bookingType: z.string().optional(),
-        pickupTime: z.string().optional(),
+        newPickupTime: z.string(),
         bookingId: z.number(),
       }),
     )
@@ -2143,51 +2061,23 @@ export const bookingsRouter = createTRPCRouter({
           code: "BAD_REQUEST",
           message: "Cannot make changes to an non-pending trip",
         });
-      } else if (
-        input.bookingType &&
-        bookingToUpdate.bookingType === input.bookingType
-      ) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Booking already of this type",
-        });
       } else if (bookingToUpdate.requiresAdjustment) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "Already requested adjustment on this booking",
         });
-      } else if (!input.bookingType && !input.pickupTime) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message:
-            "Must provide either a new booking type or a new pick-up time",
-        });
       }
 
       //--Input checking--
-      let bookingType = undefined as undefined | BookingValueTypes;
-      if (input.bookingType) {
-        const bookingTypecheck = checkBookingType(input.bookingType);
-        if (bookingTypecheck.isProper) {
-          bookingType = bookingTypecheck.formattedInput;
-        } else {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: bookingTypecheck.errorMessage,
-          });
-        }
-      }
       let pickupTime = undefined as undefined | Date;
-      if (input.pickupTime) {
-        const pickupTimeCheck = checkPickUpTime(input.pickupTime);
-        if (pickupTimeCheck.isProper) {
-          pickupTime = pickupTimeCheck.formattedInput;
-        } else {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: pickupTimeCheck.errorMessage,
-          });
-        }
+      const pickupTimeCheck = checkPickUpTime(input.newPickupTime);
+      if (pickupTimeCheck.isProper) {
+        pickupTime = pickupTimeCheck.formattedInput;
+      } else {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: pickupTimeCheck.errorMessage,
+        });
       }
       //------------------
 
@@ -2196,8 +2086,7 @@ export const bookingsRouter = createTRPCRouter({
           const [updatedBooking] = await tx
             .update(bookings)
             .set({
-              ...(bookingType ? { bookingType: bookingType } : {}),
-              ...(pickupTime ? { pickupTime: pickupTime } : {}),
+              pickupTime: pickupTime,
               requiresAdjustment: true,
               updatedAt: new Date(),
             })
@@ -2224,10 +2113,7 @@ export const bookingsRouter = createTRPCRouter({
               .insert(bookingAdjustmentLog)
               .values({
                 bookingId: updatedBooking.id,
-                changedField:
-                  userInput === "pickupTime"
-                    ? BookingColumns.PICK_UP_TIME
-                    : BookingColumns.BOOKING_TYPE,
+                changedField: BookingColumns.PICK_UP_TIME, //hard coded because only this col can be changed right now
                 created_by: ctx.session.user.id,
               })
               .returning();

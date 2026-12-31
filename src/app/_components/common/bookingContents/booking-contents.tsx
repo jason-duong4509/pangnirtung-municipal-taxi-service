@@ -89,12 +89,6 @@ export default function BookingContents({
 
       <Divider label="Logistics" labelPosition="left" mt="xs" size={"md"} />
       <section>
-        <TextInput
-          label="Booking Type"
-          readOnly
-          value={formatString(bookingData.bookingType)}
-          variant="unstyled"
-        />
         {(bookingData.status === BookingStatus.CANCELLED ||
           bookingData.status === BookingStatus.COMPLETED ||
           readOnly) && (
